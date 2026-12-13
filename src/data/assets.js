@@ -25,13 +25,13 @@ export const avatarPresets = Object.entries(assets.galera).map(([nome, src]) => 
   src,
 }))
 
-// Paleta preto & branco (estilo caderno de rabiscos). A "cor" de cada perfil
-// agora é só um tom de cinza/preto usado nos detalhes à mão.
+// Cores de destaque do perfil (avatar/realce). Base P&B, acentos coloridos.
 export const corPresets = [
-  '#111111', // grafite
-  '#333333',
-  '#555555',
-  '#777777',
-  '#2b2b2b',
-  '#000000',
+  '#e8482b', // laranja-avermelhado
+  '#f0a500', // mostarda
+  '#18b566', // verde
+  '#2bb3e8', // azul
+  '#7c4dff', // roxo
+  '#ff5c8a', // rosa
+  '#141210', // preto
 ]

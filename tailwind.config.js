@@ -4,51 +4,55 @@ export default {
   theme: {
     extend: {
       colors: {
-        // Paleta "caderno de rabiscos" — preto no papel branco.
-        paper: '#f5f1e8', // papel off-white
-        'paper-2': '#ece6d8', // papel um tom mais escuro (faixas/cards)
-        ink: '#111111', // tinta/grafite principal
-        'ink-soft': '#444444', // tinta secundária
-        'ink-faint': '#8a8378', // texto apagado
-        line: '#1a1a1a', // bordas desenhadas
+        // Base "papel" preto & branco…
+        paper: '#f7f4ec',
+        'paper-2': '#efe9dc',
+        'paper-3': '#e6dfcf',
+        ink: '#141210',
+        'ink-soft': '#4a443d',
+        'ink-faint': '#8a8276',
+        line: '#1a1a1a',
+        // …com acentos de cor pra dar vida (usados com parcimônia).
+        accent: '#e8482b', // laranja-avermelhado (destaque principal)
+        'accent-dark': '#c4371d',
+        jogos: '#7c4dff', // roxo
+        filmes: '#2bb3e8', // azul
+        series: '#18b566', // verde
+        animes: '#ff5c8a', // rosa
+        quero: '#f0a500', // amarelo-mostarda
+        jogando: '#2bb3e8', // azul
+        zerei: '#18b566', // verde
       },
       fontFamily: {
-        // Títulos manuscritos + corpo legível.
-        display: ['"Patrick Hand"', 'cursive'],
-        hand: ['"Caveat"', 'cursive'],
-        body: ['Inter', 'sans-serif'],
+        // Fonte principal com personalidade porém legível + uma display pesada.
+        display: ['Fredoka', 'system-ui', 'sans-serif'],
+        body: ['Nunito', 'system-ui', 'sans-serif'],
       },
       boxShadow: {
-        // Sombra tipo marcador: deslocada e dura, sem blur.
-        sketch: '4px 4px 0 0 #111111',
-        'sketch-sm': '2px 2px 0 0 #111111',
-      },
-      borderRadius: {
-        // Cantos "tortos" (desenhados à mão).
-        doodle: '255px 15px 225px 15px / 15px 225px 15px 255px',
-        'doodle-2': '15px 225px 15px 255px / 255px 15px 225px 15px',
+        sketch: '4px 4px 0 0 #141210',
+        'sketch-sm': '2px 2px 0 0 #141210',
+        soft: '0 6px 20px -6px rgba(20,18,16,0.25)',
       },
       keyframes: {
         pop: {
-          '0%': { transform: 'scale(0.6) rotate(-3deg)', opacity: '0' },
-          '70%': { transform: 'scale(1.06) rotate(1deg)' },
-          '100%': { transform: 'scale(1) rotate(0)', opacity: '1' },
+          '0%': { transform: 'scale(0.7)', opacity: '0' },
+          '70%': { transform: 'scale(1.04)' },
+          '100%': { transform: 'scale(1)', opacity: '1' },
         },
         shake: {
-          '0%, 100%': { transform: 'translateX(0) rotate(0)' },
-          '20%, 60%': { transform: 'translateX(-4px) rotate(-1deg)' },
-          '40%, 80%': { transform: 'translateX(4px) rotate(1deg)' },
+          '0%, 100%': { transform: 'translateX(0)' },
+          '20%, 60%': { transform: 'translateX(-4px)' },
+          '40%, 80%': { transform: 'translateX(4px)' },
         },
-        // "Tremidinha" constante de desenho animado quadro a quadro.
-        wiggle: {
-          '0%, 100%': { transform: 'rotate(-0.6deg)' },
-          '50%': { transform: 'rotate(0.6deg)' },
+        'fade-up': {
+          '0%': { transform: 'translateY(8px)', opacity: '0' },
+          '100%': { transform: 'translateY(0)', opacity: '1' },
         },
       },
       animation: {
-        pop: 'pop 0.35s ease-out',
+        pop: 'pop 0.3s ease-out',
         shake: 'shake 0.4s ease-in-out',
-        wiggle: 'wiggle 0.3s ease-in-out infinite',
+        'fade-up': 'fade-up 0.25s ease-out',
       },
     },
   },

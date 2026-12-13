@@ -37,70 +37,65 @@ Esses bonecos são os avatares-preset do perfil e a decoração dos cantos no lo
 
 ## 3. Identidade visual
 
-### 3.1 Paleta (preto & branco "papel")
+A base é **papel + tinta** (preto & branco), mas com **acentos de cor** usados com intenção: cada categoria e cada status tem a sua cor, pra dar vida e facilitar a leitura rápida. Mantém o toque "feito à mão" (sublinhado rabiscado, sombra sketch, bonecos impressos), sem exagero.
+
+### 3.1 Paleta
 
 Definida no `tailwind.config.js`:
 
 | Nome | Cor | Uso |
 |---|---|---|
-| `paper` | `#f5f1e8` | Fundo (papel off-white) |
-| `paper-2` | `#ece6d8` | Cards/faixas, um tom mais escuro |
-| `ink` | `#111111` | Tinta principal (traços, texto, bordas) |
-| `ink-soft` | `#444444` | Texto secundário |
-| `ink-faint` | `#8a8378` | Texto apagado (ano, dicas) |
+| `paper` / `paper-2` / `paper-3` | `#f7f4ec` … | Fundo e cards (tons de papel) |
+| `ink` | `#141210` | Tinta (texto, bordas) |
+| `ink-soft` / `ink-faint` | `#4a443d` / `#8a8276` | Textos secundários |
+| `accent` | `#e8482b` | Destaque principal (botões de ação) |
+| `jogos` / `filmes` / `series` / `animes` | roxo / azul / verde / rosa | Cor de cada categoria |
+| `quero` / `jogando` / `zerei` | amarelo / azul / verde | Cor de cada status |
 
-A "cor de destaque" do perfil virou **cor do traço**: só tons de grafite/preto (`corPresets`), porque a estética não tem cor.
+As cores de categoria/status aparecem nos selos dos cards, nas abas ativas e nas estatísticas do perfil.
 
-### 3.2 Tipografia (manuscrita)
+### 3.2 Tipografia
 
 Carregadas do Google Fonts no `index.html`:
 
-- **Patrick Hand** (`font-display`) — títulos, nomes, números. Letra de forma feita à mão.
-- **Caveat** (`font-hand`) — rótulos, dicas, textos de apoio. Letra cursiva solta.
-- **Inter** (`font-body`) — textos longos/inputs, pela legibilidade.
+- **Fredoka** (`font-display`) — títulos, botões, números. Arredondada, com personalidade, mas legível.
+- **Nunito** (`font-body`) — todo o texto corrido. Limpa e confortável.
 
-### 3.3 Efeitos "feito à mão"
+### 3.3 Efeitos
 
-- **Cantos tortos** — `border-radius` assimétrico (`255px 15px 225px 15px / …`) deixa todo card/botão/avatar com aquele contorno de desenho a mão livre.
-- **Sombra de marcador** (`shadow-sketch` / `shadow-sketch-sm`) — sombra dura, deslocada, sem blur, como caneta pressionada. No hover o elemento "afunda" (translada e perde a sombra).
-- **Sublinhado rabiscado** (`.ln-underline`) — um SVG de risco tremido embaixo dos títulos.
-- **`animate-pop`** — surge com escala + leve rotação (quadrados, cards).
-- **`animate-shake`** — tremor com rotação, pra erros.
-- **`animate-wiggle`** — tremidinha contínua estilo desenho quadro a quadro (reservado pra ênfase).
-- **Fundo de caderno** (`.ln-bg`) — papel off-white com grade quadriculada sutil.
-- **`.ln-cutout`** — `mix-blend-mode: multiply`. Como os PNGs/bonecos já são **linha preta no branco**, o multiply "imprime" o traço no papel e some com o branco (o oposto do `screen` que o Bingo usava).
-
-> Técnica invertida em relação ao Bingo: lá os personagens eram coloridos em fundo branco e usavam `screen` sobre o preto. Aqui são traço preto em branco, então usamos `multiply` sobre o papel.
-
-### 3.4 Imagens em tons de cinza
-
-As capas vindas das APIs (coloridas) recebem `grayscale` pra não brigar com o preto e branco — ficam como "fotos xerocadas" coladas no caderno.
+- **Cantos arredondados** + contorno de caneta (`border-2 border-ink`) em cards, botões e inputs.
+- **Sombra sketch** (`shadow-sketch` / `shadow-sketch-sm`) — sombra dura e deslocada; no hover o elemento "afunda".
+- **Sublinhado rabiscado** (`.ln-underline`) — SVG de risco tremido (na cor de destaque) embaixo dos títulos.
+- **`animate-pop` / `animate-fade-up`** — entradas suaves de cards e modais.
+- **`animate-shake`** — ênfase/erros.
+- **Fundo de caderno** (`.ln-bg`) — papel com grade bem sutil.
+- **`.ln-cutout`** — `mix-blend-mode: multiply`, pros bonecos (linha preta no branco) "imprimirem" no papel.
 
 ---
 
 ## 4. Telas
 
 ### 4.1 Login (`JoinScreen`)
-Capa de caderno: macaco + logo LN + título "FÉRIAS LN" sublinhado à mão + formulário (foto, boneco, cor do traço, nome, bio) dentro de um card de cantos tortos. Os bonecos da galera ficam grandes nos cantos inferiores; mascotes de jogos bem apagados no fundo.
+Macaco + logo LN + título "FÉRIAS LN" sublinhado + formulário (foto, boneco, cor de destaque, nome, bio). Bonecos da galera grandes nos cantos; mascotes de jogos apagados no fundo.
 
 ### 4.2 App (`CatalogScreen`)
-- **Header:** logo + "FÉRIAS LN", status (📓 local / 🟢 tempo real), botão **+ Adicionar** e o botão de perfil (avatar + nome).
-- **Abas:** 🎮 Jogos · 🎬 Filmes · 📺 Séries · 🌸 Animes, com contador.
-- **Filtros:** Todos / ⭐ Meus / 📌 Quero / 🎮 Jogando / 🏆 Zerei.
-- **Grade de cards** (`ItemCard`): capa em cinza, selo de status (caixinha de papel), nota, flag co-op (jogos) e os avatares de quem mais acompanha.
+Duas **views** alternadas no topo:
+
+- **📋 Minha Lista** — a lista compartilhada da galera, com abas de categoria (contador por aba) e filtros (Todos / ⭐ Meus / 📌 Quero / 🎮 Jogando / 🏆 Zerei). Cada `ItemCard` tem capa, selo de categoria, selo de status (com nota), co-op nos jogos e os avatares de quem mais acompanha. Clicar abre os detalhes.
+- **🧭 Explorar** (`ExploreScreen`) — descobre populares de cada categoria **sem buscar por nome**, com **filtros**: ordenação, gêneros (pílulas) e plataforma (nos jogos). Também tem busca por nome e "Carregar mais" (paginação). Usa o `PosterCard`.
 
 ### 4.3 Modais
-- **Busca** (`SearchModal`): campo + grade de resultados da API, cada um com "+ add".
-- **Perfil** (`ProfileModal`): preview + estatísticas (quanto concluiu por categoria e por status) + edição.
+- **Detalhes** (`DetailsModal`) — capa grande, sinopse completa, gêneros, nota e metadados específicos (plataformas/dev nos jogos; elenco/duração nos filmes; temporadas/eps nas séries; estúdio/eps nos animes). Dá pra adicionar e marcar status ali mesmo. Dados vindos de `detailsByCategory` no `catalog.js`.
+- **Perfil** (`ProfileModal`) — preview + estatísticas (concluídos por categoria e contagem por status) + edição.
 
 ---
 
 ## 5. Princípios
 
-1. **Preto no papel, sempre.** Zero cor.
-2. **Tudo torto de propósito** — cantos irregulares, sombra de marcador, letra à mão.
-3. **A galera é protagonista** — os bonecos rabiscados mandam no tom.
-4. **Capas em cinza** pra não quebrar o P&B.
+1. **Papel + tinta com acentos de cor** — P&B de base, cor onde ajuda (categoria/status/ação).
+2. **Toque feito à mão** sem exagero — sublinhado rabiscado, sombra sketch.
+3. **A galera é protagonista** — os bonecos dão o tom.
+4. **Descobrir é fácil** — a aba Explorar puxa populares com filtros; clicar mostra tudo.
 5. **Mobile primeiro** — grades empilham, botões compactam.
 6. **Zoeira acima de perfeição** — o tosco é a graça.
 

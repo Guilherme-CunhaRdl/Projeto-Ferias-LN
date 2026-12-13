@@ -1,11 +1,11 @@
-// Avatar "rabiscado": contorno preto, cantos tortos, fallback com a inicial.
+// Avatar arredondado com contorno de caneta; fallback com a inicial.
 export default function Avatar({ profile, size = 40, ring = true }) {
-  const dim = { width: size, height: size }
   const style = {
-    ...dim,
-    borderRadius: '255px 15px 225px 15px / 15px 225px 15px 255px',
-    border: ring ? '2px solid #111111' : '1px solid #111111',
-    backgroundColor: '#f5f1e8',
+    width: size,
+    height: size,
+    borderRadius: '9999px',
+    border: ring ? '2px solid #141210' : '1px solid #141210',
+    backgroundColor: profile?.cor || '#f0a500',
   }
 
   if (profile?.avatar_url) {
@@ -21,8 +21,8 @@ export default function Avatar({ profile, size = 40, ring = true }) {
   const initial = (profile?.display_name || '?').trim().charAt(0).toUpperCase()
   return (
     <div
-      className="flex items-center justify-center font-display text-ink"
-      style={{ ...style, fontSize: size * 0.5 }}
+      className="flex items-center justify-center font-display font-bold text-white"
+      style={{ ...style, fontSize: size * 0.45 }}
     >
       {initial}
     </div>

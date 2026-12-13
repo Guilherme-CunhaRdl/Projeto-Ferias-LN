@@ -11,53 +11,56 @@
   body {
     @apply bg-paper text-ink font-body antialiased;
   }
+  h1,
+  h2,
+  h3 {
+    @apply font-display;
+  }
 }
 
 @layer components {
-  /* Fundo "papel de caderno": off-white com leve textura de grade + grão. */
+  /* Fundo de papel com uma grade bem sutil. */
   .ln-bg {
-    background-color: #f5f1e8;
+    background-color: #f7f4ec;
     background-image:
-      linear-gradient(rgba(0, 0, 0, 0.04) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(0, 0, 0, 0.04) 1px, transparent 1px);
-    background-size: 26px 26px;
+      linear-gradient(rgba(20, 18, 16, 0.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(20, 18, 16, 0.035) 1px, transparent 1px);
+    background-size: 28px 28px;
   }
-
-  /* Véu de papel usado no login (clareia o centro sem apagar os cantos). */
   .bg-radial-fade {
-    background: radial-gradient(circle at center, rgba(245, 241, 232, 0.9), rgba(245, 241, 232, 0.55) 75%);
+    background: radial-gradient(circle at center, rgba(247, 244, 236, 0.92), rgba(247, 244, 236, 0.6) 78%);
   }
 
-  /* ---- Botões desenhados à mão ---- */
+  /* ---- Botões ---- */
   .ln-btn {
-    @apply inline-flex items-center justify-center gap-2 border-2 border-ink px-4 py-2 font-display transition-all disabled:opacity-40 disabled:cursor-not-allowed;
-    border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border-2 border-ink px-4 py-2 font-display font-semibold transition-all disabled:opacity-40 disabled:cursor-not-allowed;
   }
-  /* Botão principal: preto, com sombra de marcador que "afunda" no hover. */
   .ln-btn-primary {
-    @apply ln-btn bg-ink text-paper shadow-sketch hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-none;
+    @apply ln-btn bg-accent text-white shadow-sketch-sm hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none;
   }
-  /* Botão secundário: papel com contorno preto. */
+  .ln-btn-dark {
+    @apply ln-btn bg-ink text-paper shadow-sketch-sm hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none;
+  }
   .ln-btn-ghost {
-    @apply ln-btn bg-paper text-ink shadow-sketch-sm hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none;
+    @apply ln-btn bg-paper text-ink hover:bg-paper-2;
   }
 
   .ln-input {
-    @apply w-full border-2 border-ink bg-paper px-3 py-2 text-ink placeholder-ink-faint outline-none focus:bg-paper-2;
-    border-radius: 15px 225px 15px 255px / 255px 15px 225px 15px;
+    @apply w-full rounded-xl border-2 border-ink bg-paper px-3 py-2 text-ink placeholder-ink-faint outline-none transition focus:border-accent;
+  }
+  .ln-select {
+    @apply rounded-lg border-2 border-ink bg-paper px-2 py-1.5 font-semibold text-ink outline-none focus:border-accent;
   }
 
-  /* Card com cantos tortos + sombra de marcador. */
+  /* Cards com cantos arredondados + contorno de caneta + sombra dura. */
   .ln-card {
-    @apply border-2 border-ink bg-paper shadow-sketch;
-    border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+    @apply rounded-2xl border-2 border-ink bg-paper shadow-sketch;
   }
   .ln-card-2 {
-    @apply border-2 border-ink bg-paper;
-    border-radius: 15px 225px 15px 255px / 255px 15px 225px 15px;
+    @apply rounded-xl border-2 border-ink bg-paper;
   }
 
-  /* Sublinhado rabiscado (usado em títulos/abas ativas). */
+  /* Sublinhado rabiscado (mantém o toque "feito à mão"). */
   .ln-underline {
     position: relative;
   }
@@ -66,30 +69,29 @@
     position: absolute;
     left: -2%;
     right: -2%;
-    bottom: -6px;
+    bottom: -7px;
     height: 7px;
     background: no-repeat
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='7' viewBox='0 0 120 7'%3E%3Cpath d='M1 4c20-4 40 2 60-1s40-3 58 1' fill='none' stroke='%23111' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E");
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='7' viewBox='0 0 120 7'%3E%3Cpath d='M1 4c20-4 40 2 60-1s40-3 58 1' fill='none' stroke='%23e8482b' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E");
     background-size: 100% 100%;
   }
 
-  /* As imagens novas JÁ são linha preta no branco: nada de blend aqui,
-     só um leve "recorte" multiplicando o branco contra o papel. */
+  /* Bonecos (linha preta no branco) "impressos" no papel. */
   .ln-cutout {
     mix-blend-mode: multiply;
   }
 }
 
-/* Scrollbar discreta no tom do papel. */
+/* Scrollbar discreta. */
 ::-webkit-scrollbar {
   width: 12px;
   height: 12px;
 }
 ::-webkit-scrollbar-track {
-  background: #ece6d8;
+  background: #efe9dc;
 }
 ::-webkit-scrollbar-thumb {
-  background: #111;
-  border: 3px solid #ece6d8;
+  background: #141210;
+  border: 3px solid #efe9dc;
   border-radius: 8px;
 }
