@@ -73,10 +73,10 @@ export default function ProfileView({ profile, items, statuses, isMe, onEdit, on
         </div>
 
         <div className="px-5 pb-5">
-          {/* Avatar + identidade */}
-          <div className="-mt-10 mb-3 flex items-end gap-4">
+          {/* Avatar + identidade. Só o avatar sobe pra cima do banner. */}
+          <div className="mb-3 flex items-end gap-4">
             <div
-              className="h-20 w-20 overflow-hidden rounded-2xl border-4"
+              className="-mt-12 h-20 w-20 shrink-0 overflow-hidden rounded-2xl border-4"
               style={{ borderColor: 'var(--bg)', backgroundColor: 'var(--accent)' }}
             >
               {profile.avatar_url ? (

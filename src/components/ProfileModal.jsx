@@ -72,9 +72,9 @@ export default function ProfileModal({ profile, myItems, onSave, onClose, onSign
           <div className="relative h-24" style={{ background: bannerUrl ? undefined : `linear-gradient(120deg, ${theme.accent}, ${theme.panel})` }}>
             {bannerUrl && <img src={bannerUrl} alt="" className="h-full w-full object-cover" />}
           </div>
-          <div className="flex items-center gap-3 px-4 pb-3" style={{ ...preview, marginTop: 0 }}>
+          <div className="flex items-end gap-3 px-4 pb-3" style={{ ...preview, marginTop: 0 }}>
             <div
-              className="-mt-6 h-16 w-16 overflow-hidden rounded-2xl border-4"
+              className="-mt-8 h-16 w-16 shrink-0 overflow-hidden rounded-2xl border-4"
               style={{ borderColor: theme.bg, backgroundColor: theme.accent }}
             >
               {avatarUrl ? (
