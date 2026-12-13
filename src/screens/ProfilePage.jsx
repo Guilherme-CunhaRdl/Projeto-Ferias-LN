@@ -30,7 +30,8 @@ export default function ProfilePage({ profile, items, statuses, comments, isMe, 
 
   const pinned = pinnedIds.map((id) => itemById[id]).filter(Boolean)
   const featured = profile.featured_item_id ? itemById[profile.featured_item_id] : null
-  const heroImg = profile.profile_bg || featured?.meta?.imagemGrande || featured?.image || null
+  const heroImg =
+    profile.profile_bg || featured?.meta?.imagemGrande || featured?.image || profile.banner_url || null
 
   const badges = useMemo(() => BADGES.map((b) => ({ def: b, ...evaluateBadge(b, stats) })), [stats])
   const unlockedCount = badges.filter((b) => b.unlocked).length

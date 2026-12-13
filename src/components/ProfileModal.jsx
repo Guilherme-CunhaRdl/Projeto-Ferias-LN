@@ -4,6 +4,7 @@ import { uploadImage } from '../lib/upload'
 import {
   THEME_PRESETS,
   resolveTheme,
+  themeVars,
   HUMORES,
   TAG_SUGESTOES,
   AVATAR_SHAPES,

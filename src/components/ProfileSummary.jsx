@@ -15,7 +15,8 @@ export default function ProfileSummary({ profile, items, statuses, comments, isM
   )
   const itemById = Object.fromEntries(items.map((i) => [i.id, i]))
   const featured = profile.featured_item_id ? itemById[profile.featured_item_id] : null
-  const heroImg = profile.profile_bg || featured?.meta?.imagemGrande || featured?.image || null
+  const heroImg =
+    profile.profile_bg || featured?.meta?.imagemGrande || featured?.image || profile.banner_url || null
 
   const topBadges = useMemo(
     () =>
