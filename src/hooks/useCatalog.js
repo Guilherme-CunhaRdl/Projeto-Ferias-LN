@@ -144,18 +144,42 @@ export function useCatalog() {
         logActivity(profileId, 'add', local.id, { title: local.title, category: local.category })
         return local
       }
-      const { data, error } = await supabase.from('items').insert(row).select().single()
-      if (error) {
-        // corrida: alguém inseriu o mesmo item — busca o existente
-        const { data: found } = await supabase
+      // Se o item já existe (adicionado por qualquer um), reaproveita em vez
+      // de tentar inserir e tomar 409. Confere primeiro no banco.
+      const { data: found } = await supabase
+        .from('items')
+        .select('*')
+        .eq('category', normalized.category)
+        .eq('source', normalized.source)
+        .eq('external_id', normalized.external_id)
+        .maybeSingle()
+      if (found) {
+        setItems((cur) => (cur.some((i) => i.id === found.id) ? cur : [found, ...cur]))
+        return found
+      }
+
+      // upsert com ignoreDuplicates: se houver corrida, não estoura erro.
+      const { data: upserted, error } = await supabase
+        .from('items')
+        .upsert(row, { onConflict: 'category,source,external_id', ignoreDuplicates: true })
+        .select()
+        .maybeSingle()
+
+      // Em corrida (ignoreDuplicates não retorna a linha existente), busca de novo.
+      let data = upserted
+      if (!data) {
+        const retry = await supabase
           .from('items')
           .select('*')
           .eq('category', normalized.category)
           .eq('source', normalized.source)
           .eq('external_id', normalized.external_id)
           .maybeSingle()
-        return found
+        data = retry.data
       }
+      if (error && !data) throw error
+      if (!data) return null
+
       setItems((cur) => [data, ...cur.filter((i) => i.id !== data.id)])
       logActivity(profileId, 'add', data.id, { title: data.title, category: data.category })
       return data
@@ -165,8 +189,10 @@ export function useCatalog() {
 
   const removeItem = useCallback(
     async (itemId) => {
+      // Banco faz cascade/set null; aqui espelhamos pra UI ficar consistente.
       setItems((cur) => cur.filter((i) => i.id !== itemId))
       setStatuses((cur) => cur.filter((s) => s.item_id !== itemId))
+      setComments((cur) => cur.filter((c) => c.item_id !== itemId))
       if (!localMode) await supabase.from('items').delete().eq('id', itemId)
     },
     [localMode],
