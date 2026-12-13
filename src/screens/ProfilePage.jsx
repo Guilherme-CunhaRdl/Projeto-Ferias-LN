@@ -28,51 +28,69 @@ export default function ProfilePage({ profile, items, statuses, comments, isMe, 
     return map
   }, [mine, itemById])
 
+  // Vitrine agrupada por categoria (até 5 por categoria — limite aplicado no editor).
   const pinned = pinnedIds.map((id) => itemById[id]).filter(Boolean)
+  const pinnedByCat = useMemo(() => {
+    const map = {}
+    for (const it of pinned) (map[it.category] ||= []).push(it)
+    return map
+  }, [pinned])
+
   const featured = profile.featured_item_id ? itemById[profile.featured_item_id] : null
-  const heroImg =
-    profile.profile_bg || featured?.meta?.imagemGrande || featured?.image || profile.banner_url || null
+  // Fundo da PÁGINA (camada 2): só imagem custom; senão, cor do tema.
+  const pageBg = profile.profile_bg || null
+  // Banner (camada 1): faixa do topo.
+  const bannerImg = profile.banner_url || null
 
   const badges = useMemo(() => BADGES.map((b) => ({ def: b, ...evaluateBadge(b, stats) })), [stats])
   const unlockedCount = badges.filter((b) => b.unlocked).length
   const maxGenero = Math.max(1, ...stats.topGeneros.map((g) => g.n))
 
   return (
-    <div className="min-h-full" style={{ ...theme }}>
-      {/* HERO */}
-      <div className="relative">
-        <div className="h-56 w-full overflow-hidden sm:h-72" style={{ backgroundColor: 'var(--panel)' }}>
-          {heroImg ? (
-            <img src={heroImg} alt="" className="h-full w-full object-cover" />
-          ) : (
-            <div className="h-full w-full" style={{ background: 'linear-gradient(120deg, var(--accent), var(--panel))' }} />
-          )}
+    <div className="relative min-h-full" style={{ ...theme }}>
+      {/* CAMADA 2 — fundo da página (arte decorativa atrás de tudo) */}
+      {pageBg && (
+        <div className="pointer-events-none fixed inset-0 z-0">
+          <img src={pageBg} alt="" className="h-full w-full object-cover" />
           <div
             className="absolute inset-0"
-            style={{ background: 'linear-gradient(to top, var(--bg) 6%, transparent 60%)' }}
+            style={{ background: `color-mix(in srgb, var(--bg) 82%, transparent)` }}
           />
         </div>
+      )}
 
-        {/* topo: voltar / editar */}
-        <div className="absolute left-0 right-0 top-0 flex items-center justify-between p-4">
-          <button
-            onClick={onBack}
-            className="rounded-xl border-2 px-3 py-1.5 font-display font-semibold backdrop-blur"
-            style={{ borderColor: 'var(--text)', backgroundColor: 'color-mix(in srgb, var(--panel) 70%, transparent)', color: 'var(--text)' }}
-          >
-            ← Voltar
-          </button>
-          {isMe && (
+      {/* Conteúdo acima do fundo */}
+      <div className="relative z-10">
+        {/* CAMADA 1 — banner do topo (emoldura o avatar) */}
+        <div className="relative">
+          <div className="h-40 w-full overflow-hidden sm:h-52" style={{ backgroundColor: 'color-mix(in srgb, var(--panel) 60%, transparent)' }}>
+            {bannerImg ? (
+              <img src={bannerImg} alt="" className="h-full w-full object-cover" />
+            ) : (
+              <div className="h-full w-full" style={{ background: 'linear-gradient(120deg, var(--accent), transparent)' }} />
+            )}
+            <div className="absolute inset-0" style={{ background: 'linear-gradient(to top, var(--bg), transparent 70%)' }} />
+          </div>
+
+          <div className="absolute left-0 right-0 top-0 flex items-center justify-between p-4">
             <button
-              onClick={onEdit}
+              onClick={onBack}
               className="rounded-xl border-2 px-3 py-1.5 font-display font-semibold backdrop-blur"
-              style={{ borderColor: 'var(--accent)', backgroundColor: 'color-mix(in srgb, var(--panel) 70%, transparent)', color: 'var(--accent)' }}
+              style={{ borderColor: 'var(--text)', backgroundColor: 'color-mix(in srgb, var(--panel) 70%, transparent)', color: 'var(--text)' }}
             >
-              ✏️ Editar perfil
+              ← Voltar
             </button>
-          )}
+            {isMe && (
+              <button
+                onClick={onEdit}
+                className="rounded-xl border-2 px-3 py-1.5 font-display font-semibold backdrop-blur"
+                style={{ borderColor: 'var(--accent)', backgroundColor: 'color-mix(in srgb, var(--panel) 70%, transparent)', color: 'var(--accent)' }}
+              >
+                ✏️ Editar perfil
+              </button>
+            )}
+          </div>
         </div>
-      </div>
 
       {/* CORPO */}
       <div className="mx-auto max-w-5xl px-4 pb-16">
@@ -136,6 +154,42 @@ export default function ProfilePage({ profile, items, statuses, comments, isMe, 
           </div>
         </div>
 
+        {/* EM DESTAQUE (camada 3) — card de conteúdo, estilo "Jogo favorito" da Steam */}
+        {featured && (
+          <Section title="🌟 Em destaque">
+            <button
+              onClick={() => onOpenItem?.(featured)}
+              className="flex w-full items-stretch gap-4 overflow-hidden rounded-2xl border-2 p-3 text-left transition hover:-translate-y-0.5"
+              style={{ borderColor: 'var(--accent)', backgroundColor: 'var(--panel)' }}
+            >
+              <div className="h-40 w-28 shrink-0 overflow-hidden rounded-xl" style={{ backgroundColor: 'var(--bg)' }}>
+                {featured.image && <img src={featured.image} alt="" className="h-full w-full object-cover" />}
+              </div>
+              <div className="flex flex-1 flex-col justify-center">
+                <span className="text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--accent)' }}>
+                  {categoryById[featured.category].emoji} {categoryById[featured.category].label}
+                </span>
+                <p className="font-display text-2xl font-bold" style={{ color: 'var(--text)' }}>{featured.title}</p>
+                {featured.year && <p className="text-sm font-semibold" style={{ color: 'var(--muted)' }}>{featured.year}</p>}
+                {featured.meta?.generos?.length > 0 && (
+                  <p className="mt-1 text-sm" style={{ color: 'var(--muted)' }}>{featured.meta.generos.join(' · ')}</p>
+                )}
+                {/* status do dono nesse item */}
+                {(() => {
+                  const st = mine.find((m) => m.item_id === featured.id)
+                  if (!st) return null
+                  return (
+                    <span className="mt-2 inline-block w-fit rounded-full px-3 py-0.5 text-sm font-bold text-white" style={{ backgroundColor: statusById[st.status].color }}>
+                      {statusById[st.status].emoji} {statusById[st.status].label}
+                      {st.nota != null && ` · nota ${st.nota}`}
+                    </span>
+                  )
+                })()}
+              </div>
+            </button>
+          </Section>
+        )}
+
         {/* Grid de métricas resumo */}
         <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
           <Metric n={stats.totalItens} label="na lista" theme />
@@ -144,19 +198,28 @@ export default function ProfilePage({ profile, items, statuses, comments, isMe, 
           ))}
         </div>
 
-        {/* Vitrine de favoritos */}
+        {/* Vitrine por categoria (até 5 por categoria) */}
         {pinned.length > 0 && (
-          <Section title="⭐ Vitrine">
-            <div className="grid grid-cols-3 gap-3 sm:grid-cols-5">
-              {pinned.map((it) => (
-                <button key={it.id} onClick={() => onOpenItem?.(it)} className="overflow-hidden rounded-xl border-2 transition hover:-translate-y-1" style={{ borderColor: 'var(--accent)' }} title={it.title}>
-                  <div className="aspect-[2/3] w-full" style={{ backgroundColor: 'var(--panel)' }}>
-                    {it.image && <img src={it.image} alt="" className="h-full w-full object-cover" />}
-                  </div>
-                  <p className="truncate px-1 py-1 text-center text-xs font-semibold" style={{ color: 'var(--text)' }}>
-                    {categoryById[it.category].emoji} {it.title}
+          <Section title="⭐ Vitrine de favoritos">
+            <div className="space-y-4">
+              {CATEGORIES.filter((c) => pinnedByCat[c.id]?.length).map((c) => (
+                <div key={c.id}>
+                  <p className="mb-2 font-display font-semibold" style={{ color: 'var(--text)' }}>
+                    {c.emoji} {c.label}
                   </p>
-                </button>
+                  <div className="grid grid-cols-3 gap-3 sm:grid-cols-5">
+                    {pinnedByCat[c.id].map((it) => (
+                      <button key={it.id} onClick={() => onOpenItem?.(it)} className="overflow-hidden rounded-xl border-2 transition hover:-translate-y-1" style={{ borderColor: 'var(--accent)' }} title={it.title}>
+                        <div className="aspect-[2/3] w-full" style={{ backgroundColor: 'var(--panel)' }}>
+                          {it.image && <img src={it.image} alt="" className="h-full w-full object-cover" />}
+                        </div>
+                        <p className="truncate px-1 py-1 text-center text-xs font-semibold" style={{ color: 'var(--text)' }}>
+                          {it.title}
+                        </p>
+                      </button>
+                    ))}
+                  </div>
+                </div>
               ))}
             </div>
           </Section>
@@ -260,6 +323,7 @@ export default function ProfilePage({ profile, items, statuses, comments, isMe, 
             Ainda não marcou nada. 👀
           </p>
         )}
+        </div>
       </div>
     </div>
   )

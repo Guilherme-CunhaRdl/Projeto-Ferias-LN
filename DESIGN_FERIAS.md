@@ -86,7 +86,17 @@ Duas **views** alternadas no topo:
 
 ### 4.3 Modais
 - **Detalhes** (`DetailsModal`) — capa grande, sinopse completa, gêneros, nota e metadados específicos (plataformas/dev nos jogos; elenco/duração nos filmes; temporadas/eps nas séries; estúdio/eps nos animes). Dá pra adicionar e marcar status ali mesmo. Dados vindos de `detailsByCategory` no `catalog.js`.
-- **Perfil** (`ProfileModal`) — preview + estatísticas (concluídos por categoria e contagem por status) + edição.
+- **Resumo do perfil** (`ProfileSummary`) — modal leve com avatar, nível, mini-stats e badges; botão "ver perfil completo".
+- **Editor** (`ProfileModal`) — em **abas**: Identidade / Aparência / Destaques.
+
+### 4.4 Página de perfil (`ProfilePage`) — modelo Steam (3 camadas)
+Inspirada no perfil da Steam, com três camadas visuais **distintas**:
+
+1. **Banner** (topo) — faixa estreita que emoldura o avatar. Vem de `banner_url`.
+2. **Fundo da página** (`profile_bg`) — arte decorativa que preenche a página inteira atrás do conteúdo (como o tema de capivaras da Steam). Recebe um escurecimento pra manter a leitura. Se não houver, usa a cor do tema.
+3. **Em destaque** (`featured_item_id`) — um **card de conteúdo** no corpo (capa + nome + nota + nº de insígnias), igual o "Jogo favorito" da Steam. **Não** é fundo nem banner.
+
+Demais seções: nível/XP, insígnias (badges), **vitrine por categoria** (até 5 favoritos por categoria — 🎮/🎬/📺/🌸), top gêneros e a lista por status. Tudo pintado com o **tema da pessoa**.
 
 ---
 
