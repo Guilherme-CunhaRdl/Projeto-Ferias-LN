@@ -79,3 +79,20 @@ function hexToRgb(hex) {
 }
 
 export const HUMORES = ['🎮', '🔥', '😴', '🍿', '🏆', '💀', '👑', '🤓', '🥹', '🗿', '🫡', '🤡']
+
+// Tags/gêneros sugeridos pro perfil (a pessoa pode digitar os próprios também).
+export const TAG_SUGESTOES = [
+  'RPG', 'FPS', 'Souls', 'Indie', 'Co-op', 'Terror', 'Mundo aberto', 'Puzzle',
+  'Anime', 'Shonen', 'Seinen', 'Drama', 'Comédia', 'Ação', 'Sci-Fi', 'Fantasia',
+  'Speedrun', 'Casual', 'Competitivo', 'Platina', 'Maratonista',
+]
+
+// Formatos de avatar.
+export const AVATAR_SHAPES = {
+  rounded: '1rem',
+  circle: '9999px',
+  square: '0px',
+}
+export function shapeRadius(shape) {
+  return AVATAR_SHAPES[shape] || AVATAR_SHAPES.rounded
+}

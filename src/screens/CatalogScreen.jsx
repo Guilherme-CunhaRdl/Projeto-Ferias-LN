@@ -4,7 +4,8 @@ import { CATEGORIES, STATUS } from '../data/constants'
 import { BackgroundMascots } from '../components/Decor'
 import ItemCard from '../components/ItemCard'
 import ProfileModal from '../components/ProfileModal'
-import ProfileView from '../components/ProfileView'
+import ProfileSummary from '../components/ProfileSummary'
+import ProfilePage from './ProfilePage'
 import DetailsModal from '../components/DetailsModal'
 import GaleraGrid from '../components/GaleraGrid'
 import Feed from '../components/Feed'
@@ -19,7 +20,8 @@ export default function CatalogScreen({ profile, catalog, onUpdateProfile, onSig
   const [category, setCategory] = useState('jogos')
   const [filter, setFilter] = useState('todos')
   const [showEditProfile, setShowEditProfile] = useState(false)
-  const [viewingProfile, setViewingProfile] = useState(null) // perfil aberto (meu ou de outro)
+  const [summaryProfile, setSummaryProfile] = useState(null) // modal "resumo"
+  const [pageProfile, setPageProfile] = useState(null) // página de perfil completa
   const [detailItem, setDetailItem] = useState(null)
   const [adding, setAdding] = useState(null)
 
@@ -109,10 +111,15 @@ export default function CatalogScreen({ profile, catalog, onUpdateProfile, onSig
     else await catalog.setStatus(saved.id, profile.id, { status: statusId })
   }
 
-  // Abre perfil (meu ou de outro) — sempre pega a versão mais recente.
+  // Abre o RESUMO do perfil (modal) — sempre pega a versão mais recente.
   function openProfile(p) {
     const fresh = profilesAll.find((x) => x.id === p.id) || p
-    setViewingProfile(fresh)
+    setSummaryProfile(fresh)
+  }
+  function openFullProfile(p) {
+    const fresh = profilesAll.find((x) => x.id === p.id) || p
+    setSummaryProfile(null)
+    setPageProfile(fresh)
   }
 
   const activeCat = CATEGORIES.find((c) => c.id === category)
@@ -123,6 +130,54 @@ export default function CatalogScreen({ profile, catalog, onUpdateProfile, onSig
     { id: 'galera', label: '👥 Galera' },
     { id: 'feed', label: '📣 Feed' },
   ]
+
+  // Página de perfil completa toma a tela inteira.
+  if (pageProfile) {
+    return (
+      <>
+        <ProfilePage
+          profile={pageProfile}
+          items={items}
+          statuses={statuses}
+          comments={comments}
+          isMe={pageProfile.id === profile.id}
+          onBack={() => setPageProfile(null)}
+          onEdit={() => {
+            setPageProfile(null)
+            setShowEditProfile(true)
+          }}
+          onOpenItem={(item) => setDetailItem(item)}
+        />
+        {detailItem && (
+          <DetailsModal
+            item={detailItem}
+            savedItem={savedForDetail(detailItem)}
+            myStatus={statusForDetail(detailItem)}
+            comments={comments}
+            profiles={profilesAll}
+            me={me}
+            onClose={() => setDetailItem(null)}
+            onSetStatus={setStatusFromDetail}
+            onAddComment={(itemId, texto) => catalog.addComment(itemId, profile.id, texto)}
+            onRemoveComment={(id) => catalog.removeComment(id)}
+            onOpenProfile={(p) => {
+              setDetailItem(null)
+              openProfile(p)
+            }}
+          />
+        )}
+        {showEditProfile && (
+          <ProfileModal
+            profile={me}
+            myItems={myItems}
+            onSave={onUpdateProfile}
+            onClose={() => setShowEditProfile(false)}
+            onSignOut={onSignOut}
+          />
+        )}
+      </>
+    )
+  }
 
   return (
     <div className="ln-bg relative min-h-full">
@@ -289,22 +344,20 @@ export default function CatalogScreen({ profile, catalog, onUpdateProfile, onSig
         />
       )}
 
-      {/* Perfil (meu = editável; dos outros = leitura) */}
-      {viewingProfile && (
-        <ProfileView
-          profile={viewingProfile}
+      {/* Resumo do perfil (modal leve) */}
+      {summaryProfile && (
+        <ProfileSummary
+          profile={summaryProfile}
           items={items}
           statuses={statuses}
-          isMe={viewingProfile.id === profile.id}
+          comments={comments}
+          isMe={summaryProfile.id === profile.id}
+          onClose={() => setSummaryProfile(null)}
           onEdit={() => {
-            setViewingProfile(null)
+            setSummaryProfile(null)
             setShowEditProfile(true)
           }}
-          onClose={() => setViewingProfile(null)}
-          onOpenItem={(item) => {
-            setViewingProfile(null)
-            setDetailItem(item)
-          }}
+          onOpenFull={() => openFullProfile(summaryProfile)}
         />
       )}
 

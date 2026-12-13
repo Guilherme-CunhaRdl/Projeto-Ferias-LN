@@ -1,7 +1,14 @@
 import { useState } from 'react'
 import { avatarPresets } from '../data/assets'
 import { uploadImage } from '../lib/upload'
-import { THEME_PRESETS, resolveTheme, themeVars, HUMORES } from '../data/themes'
+import {
+  THEME_PRESETS,
+  resolveTheme,
+  HUMORES,
+  TAG_SUGESTOES,
+  AVATAR_SHAPES,
+  shapeRadius,
+} from '../data/themes'
 import { categoryById } from '../data/constants'
 
 // Editor de perfil: avatar, banner (GIF ok), humor, bio, tema (presets + custom)
@@ -14,9 +21,30 @@ export default function ProfileModal({ profile, myItems, onSave, onClose, onSign
   const [bio, setBio] = useState(profile.bio || '')
   const [theme, setTheme] = useState(resolveTheme(profile.theme))
   const [favorite, setFavorite] = useState(profile.favorite_item_id || '')
+  const [tagline, setTagline] = useState(profile.tagline || '')
+  const [tags, setTags] = useState(Array.isArray(profile.tags) ? profile.tags : [])
+  const [tagInput, setTagInput] = useState('')
+  const [avatarShape, setAvatarShape] = useState(profile.avatar_shape || 'rounded')
+  const [pinned, setPinned] = useState(Array.isArray(profile.pinned) ? profile.pinned : [])
+  const [featured, setFeatured] = useState(profile.featured_item_id || '')
+  const [profileBg, setProfileBg] = useState(profile.profile_bg || null)
+
+  function togglePin(id) {
+    setPinned((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : cur.length >= 5 ? cur : [...cur, id]))
+  }
   const [uploading, setUploading] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+
+  function addTag(raw) {
+    const t = raw.trim().replace(/^#/, '').slice(0, 16)
+    if (!t || tags.includes(t) || tags.length >= 8) return
+    setTags([...tags, t])
+    setTagInput('')
+  }
+  function removeTag(t) {
+    setTags(tags.filter((x) => x !== t))
+  }
 
   async function handleFile(e, kind) {
     const file = e.target.files?.[0]
@@ -25,7 +53,9 @@ export default function ProfileModal({ profile, myItems, onSave, onClose, onSign
     setError('')
     try {
       const url = await uploadImage(file)
-      kind === 'avatar' ? setAvatarUrl(url) : setBannerUrl(url)
+      if (kind === 'avatar') setAvatarUrl(url)
+      else if (kind === 'banner') setBannerUrl(url)
+      else if (kind === 'bg') setProfileBg(url)
     } catch (err) {
       setError(err.message)
     } finally {
@@ -46,6 +76,12 @@ export default function ProfileModal({ profile, myItems, onSave, onClose, onSign
         banner_url: bannerUrl,
         humor,
         bio: bio.trim(),
+        tagline: tagline.trim(),
+        tags,
+        avatar_shape: avatarShape,
+        pinned,
+        featured_item_id: featured || null,
+        profile_bg: profileBg,
         theme,
         // mantém compat com a coluna antiga "cor": usa o accent do tema.
         cor: theme.accent,
@@ -74,8 +110,8 @@ export default function ProfileModal({ profile, myItems, onSave, onClose, onSign
           </div>
           <div className="flex items-end gap-3 px-4 pb-3" style={{ ...preview, marginTop: 0 }}>
             <div
-              className="-mt-8 h-16 w-16 shrink-0 overflow-hidden rounded-2xl border-4"
-              style={{ borderColor: theme.bg, backgroundColor: theme.accent }}
+              className="-mt-8 h-16 w-16 shrink-0 overflow-hidden border-4"
+              style={{ borderColor: theme.bg, backgroundColor: theme.accent, borderRadius: shapeRadius(avatarShape) }}
             >
               {avatarUrl ? (
                 <img src={avatarUrl} alt="" className="h-full w-full object-cover" />
@@ -170,10 +206,103 @@ export default function ProfileModal({ profile, myItems, onSave, onClose, onSign
             <input className="ln-input" value={bio} onChange={(e) => setBio(e.target.value)} maxLength={80} placeholder="Ex: só entro se for co-op" />
           </div>
 
-          {/* Favorito fixado */}
+          {/* Lema / frase de destaque */}
           <div>
-            <label className="mb-1 block font-display font-semibold text-ink-soft">Favorito fixado</label>
-            <select className="ln-input" value={favorite} onChange={(e) => setFavorite(e.target.value)}>
+            <label className="mb-1 block font-display font-semibold text-ink-soft">Lema (aparece em destaque)</label>
+            <input
+              className="ln-input"
+              value={tagline}
+              onChange={(e) => setTagline(e.target.value)}
+              maxLength={60}
+              placeholder="Ex: Alguém que gosta de joguinho com historinha"
+            />
+          </div>
+
+          {/* Formato do avatar */}
+          <div>
+            <label className="mb-1 block font-display font-semibold text-ink-soft">Formato do avatar</label>
+            <div className="flex gap-2">
+              {Object.keys(AVATAR_SHAPES).map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => setAvatarShape(s)}
+                  className={`flex h-12 w-12 items-center justify-center border-2 ${
+                    avatarShape === s ? 'border-accent shadow-sketch-sm' : 'border-ink/30'
+                  }`}
+                >
+                  <span
+                    className="h-7 w-7 bg-accent"
+                    style={{ borderRadius: shapeRadius(s) }}
+                  />
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Tags / gêneros favoritos */}
+          <div>
+            <label className="mb-1 block font-display font-semibold text-ink-soft">
+              Tags / gêneros favoritos <span className="text-ink-faint">({tags.length}/8)</span>
+            </label>
+            {tags.length > 0 && (
+              <div className="mb-2 flex flex-wrap gap-2">
+                {tags.map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => removeTag(t)}
+                    className="rounded-full border-2 border-accent px-3 py-0.5 text-sm font-semibold text-accent"
+                    title="Remover"
+                  >
+                    #{t} ✕
+                  </button>
+                ))}
+              </div>
+            )}
+            <div className="flex gap-2">
+              <input
+                className="ln-input"
+                value={tagInput}
+                onChange={(e) => setTagInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault()
+                    addTag(tagInput)
+                  }
+                }}
+                maxLength={16}
+                placeholder="Digite e Enter (ex: Souls)"
+              />
+              <button type="button" onClick={() => addTag(tagInput)} className="ln-btn-ghost px-3" disabled={!tagInput.trim()}>
+                +
+              </button>
+            </div>
+            <div className="mt-2 flex flex-wrap gap-1">
+              {TAG_SUGESTOES.filter((t) => !tags.includes(t)).slice(0, 10).map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  onClick={() => addTag(t)}
+                  className="rounded-full border border-ink/30 px-2 py-0.5 text-xs text-ink-soft hover:border-accent hover:text-accent"
+                >
+                  + {t}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Destaque (hero do perfil, estilo Steam) */}
+          <div>
+            <label className="mb-1 block font-display font-semibold text-ink-soft">Jogo/obra em destaque (fundo)</label>
+            <select
+              className="ln-input"
+              value={featured}
+              onChange={(e) => {
+                setFeatured(e.target.value)
+                setFavorite(e.target.value) // mantém compat
+              }}
+            >
               <option value="">Nenhum</option>
               {myItems.map((i) => (
                 <option key={i.id} value={i.id}>
@@ -181,6 +310,53 @@ export default function ProfileModal({ profile, myItems, onSave, onClose, onSign
                 </option>
               ))}
             </select>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <label className="ln-btn-ghost cursor-pointer text-sm">
+                {uploading === 'bg' ? 'Enviando…' : '🖼️ Fundo custom'}
+                <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="hidden" onChange={(e) => handleFile(e, 'bg')} />
+              </label>
+              {profileBg && (
+                <button type="button" onClick={() => setProfileBg(null)} className="ln-btn-ghost text-sm">
+                  Remover fundo
+                </button>
+              )}
+              <span className="text-xs text-ink-faint">o fundo custom tem prioridade sobre o destaque</span>
+            </div>
+          </div>
+
+          {/* Vitrine de favoritos (até 5) */}
+          <div>
+            <label className="mb-1 block font-display font-semibold text-ink-soft">
+              Vitrine de favoritos <span className="text-ink-faint">({pinned.length}/5)</span>
+            </label>
+            {myItems.length === 0 ? (
+              <p className="text-sm text-ink-faint">Adiciona itens à tua lista pra fixar na vitrine.</p>
+            ) : (
+              <div className="grid max-h-48 grid-cols-4 gap-2 overflow-y-auto rounded-xl border-2 border-ink/20 p-2 sm:grid-cols-6">
+                {myItems.map((i) => {
+                  const on = pinned.includes(i.id)
+                  const idx = pinned.indexOf(i.id)
+                  return (
+                    <button
+                      key={i.id}
+                      type="button"
+                      onClick={() => togglePin(i.id)}
+                      className={`relative overflow-hidden rounded-lg border-2 ${on ? 'border-accent' : 'border-ink/20'}`}
+                      title={i.title}
+                    >
+                      <div className="aspect-[2/3] w-full bg-paper-2">
+                        {i.image && <img src={i.image} alt="" className={`h-full w-full object-cover ${on ? '' : 'opacity-60'}`} />}
+                      </div>
+                      {on && (
+                        <span className="absolute right-0.5 top-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-accent text-xs font-bold text-white">
+                          {idx + 1}
+                        </span>
+                      )}
+                    </button>
+                  )
+                })}
+              </div>
+            )}
           </div>
 
           {/* Tema */}
