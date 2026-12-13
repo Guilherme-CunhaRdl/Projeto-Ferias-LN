@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { assets } from '../data/assets'
 import { CATEGORIES, STATUS } from '../data/constants'
+import { computeProfileStats } from '../data/achievements'
 import { BackgroundMascots } from '../components/Decor'
 import ItemCard from '../components/ItemCard'
 import ProfileModal from '../components/ProfileModal'
@@ -82,6 +83,13 @@ export default function CatalogScreen({ profile, catalog, onUpdateProfile, onSig
   // Perfil mais atual (profiles vem do realtime; profile é o meu salvo localmente).
   const profilesAll = profiles.length ? profiles : [profile]
   const me = profilesAll.find((p) => p.id === profile.id) || profile
+
+  // XP de cada perfil (pra mostrar o nível nos cards da Galera).
+  const xpByProfile = useMemo(() => {
+    const map = {}
+    for (const p of profilesAll) map[p.id] = computeProfileStats(p.id, { statuses, comments, items }).xp
+    return map
+  }, [profilesAll, statuses, comments, items])
 
   async function addNormalized(normalized, status = 'quero') {
     setAdding(normalized.external_id)
@@ -243,7 +251,13 @@ export default function CatalogScreen({ profile, catalog, onUpdateProfile, onSig
 
       <main className="mx-auto max-w-6xl px-4 py-5">
         {view === 'galera' && (
-          <GaleraGrid profiles={profilesAll} statuses={statuses} meId={profile.id} onOpen={openProfile} />
+          <GaleraGrid
+            profiles={profilesAll}
+            statuses={statuses}
+            meId={profile.id}
+            onOpen={openProfile}
+            xpByProfile={xpByProfile}
+          />
         )}
 
         {view === 'feed' && (
