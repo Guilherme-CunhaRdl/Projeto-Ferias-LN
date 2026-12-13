@@ -39,8 +39,6 @@ export default function ProfilePage({ profile, items, statuses, comments, isMe, 
   const featured = profile.featured_item_id ? itemById[profile.featured_item_id] : null
   // Fundo da PÁGINA (camada 2): só imagem custom; senão, cor do tema.
   const pageBg = profile.profile_bg || null
-  // Banner (camada 1): faixa do topo.
-  const bannerImg = profile.banner_url || null
 
   const badges = useMemo(() => BADGES.map((b) => ({ def: b, ...evaluateBadge(b, stats) })), [stats])
   const unlockedCount = badges.filter((b) => b.unlocked).length
@@ -61,48 +59,30 @@ export default function ProfilePage({ profile, items, statuses, comments, isMe, 
 
       {/* Conteúdo acima do fundo */}
       <div className="relative z-10">
-        {/* CAMADA 1 — banner do topo (emoldura o avatar) */}
-        <div className="relative">
-          <div className="relative h-44 w-full overflow-hidden sm:h-56">
-            {bannerImg ? (
-              <img src={bannerImg} alt="" className="h-full w-full object-cover" />
-            ) : (
-              <div className="h-full w-full" style={{ background: 'linear-gradient(120deg, var(--accent), transparent)' }} />
-            )}
-            {/* Fade suave: do topo transparente até derreter no fundo da página embaixo. */}
-            <div
-              className="absolute inset-0"
-              style={{
-                background:
-                  'linear-gradient(to bottom, transparent 0%, transparent 35%, color-mix(in srgb, var(--bg) 45%, transparent) 70%, color-mix(in srgb, var(--bg) 85%, transparent) 90%, var(--bg) 100%)',
-              }}
-            />
-          </div>
-
-          <div className="absolute left-0 right-0 top-0 flex items-center justify-between p-4">
+        {/* Barra do topo (sem banner, direto sobre o fundo da página) */}
+        <div className="flex items-center justify-between p-4">
+          <button
+            onClick={onBack}
+            className="rounded-xl border-2 px-3 py-1.5 font-display font-semibold backdrop-blur"
+            style={{ borderColor: 'var(--text)', backgroundColor: 'color-mix(in srgb, var(--panel) 70%, transparent)', color: 'var(--text)' }}
+          >
+            ← Voltar
+          </button>
+          {isMe && (
             <button
-              onClick={onBack}
+              onClick={onEdit}
               className="rounded-xl border-2 px-3 py-1.5 font-display font-semibold backdrop-blur"
-              style={{ borderColor: 'var(--text)', backgroundColor: 'color-mix(in srgb, var(--panel) 70%, transparent)', color: 'var(--text)' }}
+              style={{ borderColor: 'var(--accent)', backgroundColor: 'color-mix(in srgb, var(--panel) 70%, transparent)', color: 'var(--accent)' }}
             >
-              ← Voltar
+              ✏️ Editar perfil
             </button>
-            {isMe && (
-              <button
-                onClick={onEdit}
-                className="rounded-xl border-2 px-3 py-1.5 font-display font-semibold backdrop-blur"
-                style={{ borderColor: 'var(--accent)', backgroundColor: 'color-mix(in srgb, var(--panel) 70%, transparent)', color: 'var(--accent)' }}
-              >
-                ✏️ Editar perfil
-              </button>
-            )}
-          </div>
+          )}
         </div>
 
       {/* CORPO */}
       <div className="mx-auto max-w-5xl px-4 pb-16">
         {/* Identidade */}
-        <div className="-mt-16 flex flex-col gap-4 sm:flex-row sm:items-end">
+        <div className="flex flex-col gap-4 pt-4 sm:flex-row sm:items-end">
           {/* Avatar com anel de nível */}
           <div className="relative shrink-0">
             <div

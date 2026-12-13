@@ -122,8 +122,8 @@ export default function ProfileModal({ profile, myItems, onSave, onClose, onSign
       <div className="ln-card my-8 w-full max-w-lg animate-fade-up p-0" onClick={(e) => e.stopPropagation()}>
         {/* Preview com tema ao vivo */}
         <div className="overflow-hidden rounded-t-2xl">
-          <div className="relative h-20" style={{ background: bannerUrl ? undefined : `linear-gradient(120deg, ${theme.accent}, ${theme.panel})` }}>
-            {bannerUrl && <img src={bannerUrl} alt="" className="h-full w-full object-cover" />}
+          <div className="relative h-20" style={{ background: profileBg ? undefined : `linear-gradient(120deg, ${theme.accent}, ${theme.panel})` }}>
+            {profileBg && <img src={profileBg} alt="" className="h-full w-full object-cover" />}
             <button onClick={onClose} className="absolute right-2 top-2 rounded-lg border-2 px-2 py-0.5 text-sm font-bold" style={{ borderColor: theme.text, backgroundColor: theme.panel, color: theme.text }}>
               ✕
             </button>
@@ -241,17 +241,6 @@ export default function ProfileModal({ profile, myItems, onSave, onClose, onSign
                   <ColorField label="Cards" value={theme.panel} onChange={(v) => setTheme({ ...theme, panel: v })} />
                   <ColorField label="Destaque" value={theme.accent} onChange={(v) => setTheme({ ...theme, accent: v })} />
                   <ColorField label="Texto" value={theme.text} onChange={(v) => setTheme({ ...theme, text: v })} />
-                </div>
-              </div>
-
-              <div>
-                <label className="mb-1 block font-display font-semibold text-ink-soft">Banner (faixa do topo)</label>
-                <div className="flex flex-wrap items-center gap-2">
-                  <label className="ln-btn-ghost cursor-pointer text-sm">
-                    {uploading === 'banner' ? 'Enviando…' : '🖼️ Enviar banner'}
-                    <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="hidden" onChange={(e) => handleFile(e, 'banner')} />
-                  </label>
-                  {bannerUrl && <button onClick={() => setBannerUrl(null)} className="ln-btn-ghost text-sm">Remover</button>}
                 </div>
               </div>
 
