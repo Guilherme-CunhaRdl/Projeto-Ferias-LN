@@ -4,20 +4,26 @@ import { CATEGORIES, STATUS } from '../data/constants'
 import { BackgroundMascots } from '../components/Decor'
 import ItemCard from '../components/ItemCard'
 import ProfileModal from '../components/ProfileModal'
+import ProfileView from '../components/ProfileView'
 import DetailsModal from '../components/DetailsModal'
+import GaleraGrid from '../components/GaleraGrid'
+import Feed from '../components/Feed'
 import ExploreScreen from './ExploreScreen'
 import Avatar from '../components/Avatar'
 
-// Tela principal: duas views (Minha Lista / Explorar), abas de categoria,
-// filtros, grade, detalhes e perfil.
+// Tela principal: views (Lista / Explorar / Galera / Feed), abas de categoria,
+// filtros, grade, detalhes, perfis (meu e dos outros) e social.
 export default function CatalogScreen({ profile, catalog, onUpdateProfile, onSignOut }) {
-  const { items, statuses, profiles, loading, localMode } = catalog
-  const [view, setView] = useState('lista') // 'lista' | 'explorar'
+  const { items, statuses, profiles, comments, activities, loading, localMode } = catalog
+  const [view, setView] = useState('lista') // lista | explorar | galera | feed
   const [category, setCategory] = useState('jogos')
-  const [filter, setFilter] = useState('todos') // todos | meus | quero | consumindo | concluido
-  const [showProfile, setShowProfile] = useState(false)
+  const [filter, setFilter] = useState('todos')
+  const [showEditProfile, setShowEditProfile] = useState(false)
+  const [viewingProfile, setViewingProfile] = useState(null) // perfil aberto (meu ou de outro)
   const [detailItem, setDetailItem] = useState(null)
   const [adding, setAdding] = useState(null)
+
+  const catsShown = view === 'lista' || view === 'explorar'
 
   const myStatusByItem = useMemo(() => {
     const map = {}
@@ -34,7 +40,6 @@ export default function CatalogScreen({ profile, catalog, onUpdateProfile, onSig
     return map
   }, [statuses, profile.id])
 
-  // Mapa key→item salvo, pra saber o que já está na lista e achar o status.
   const savedByKey = useMemo(() => {
     const map = {}
     for (const i of items) map[`${i.category}:${i.source}:${i.external_id}`] = i
@@ -56,21 +61,16 @@ export default function CatalogScreen({ profile, catalog, onUpdateProfile, onSig
     return c
   }, [items])
 
-  const myStats = useMemo(() => {
-    const mine = statuses.filter((s) => s.profile_id === profile.id)
-    const porStatus = {}
-    const concluidoPorCat = {}
-    for (const s of mine) {
-      porStatus[s.status] = (porStatus[s.status] || 0) + 1
-      if (s.status === 'concluido') {
-        const item = items.find((i) => i.id === s.item_id)
-        if (item) concluidoPorCat[item.category] = (concluidoPorCat[item.category] || 0) + 1
-      }
-    }
-    return { porStatus, concluidoPorCat }
-  }, [statuses, items, profile.id])
+  // Itens que EU tenho status (pro seletor de favorito no editor).
+  const myItems = useMemo(
+    () => items.filter((i) => myStatusByItem[i.id]),
+    [items, myStatusByItem],
+  )
 
-  // Adiciona um item normalizado (de explorar/detalhes) à lista + marca status.
+  // Perfil mais atual (profiles vem do realtime; profile é o meu salvo localmente).
+  const profilesAll = profiles.length ? profiles : [profile]
+  const me = profilesAll.find((p) => p.id === profile.id) || profile
+
   async function addNormalized(normalized, status = 'quero') {
     setAdding(normalized.external_id)
     try {
@@ -82,14 +82,16 @@ export default function CatalogScreen({ profile, catalog, onUpdateProfile, onSig
     }
   }
 
-  // Resolve status do item mostrado no DetailsModal (pode ou não estar salvo).
   function statusForDetail(item) {
     if (!item) return null
     const saved = savedByKey[`${item.category}:${item.source}:${item.external_id}`]
     return saved ? myStatusByItem[saved.id] : null
   }
+  function savedForDetail(item) {
+    if (!item) return null
+    return savedByKey[`${item.category}:${item.source}:${item.external_id}`] || null
+  }
 
-  // Ação de status vinda do DetailsModal (garante que o item existe antes).
   async function setStatusFromDetail(item, statusId) {
     const key = `${item.category}:${item.source}:${item.external_id}`
     let saved = savedByKey[key]
@@ -97,7 +99,20 @@ export default function CatalogScreen({ profile, catalog, onUpdateProfile, onSig
     else await catalog.setStatus(saved.id, profile.id, { status: statusId })
   }
 
+  // Abre perfil (meu ou de outro) — sempre pega a versão mais recente.
+  function openProfile(p) {
+    const fresh = profilesAll.find((x) => x.id === p.id) || p
+    setViewingProfile(fresh)
+  }
+
   const activeCat = CATEGORIES.find((c) => c.id === category)
+
+  const VIEWS = [
+    { id: 'lista', label: '📋 Lista' },
+    { id: 'explorar', label: '🧭 Explorar' },
+    { id: 'galera', label: '👥 Galera' },
+    { id: 'feed', label: '📣 Feed' },
+  ]
 
   return (
     <div className="ln-bg relative min-h-full">
@@ -110,29 +125,26 @@ export default function CatalogScreen({ profile, catalog, onUpdateProfile, onSig
           <div className="mr-auto leading-tight">
             <h1 className="font-display text-2xl font-bold">FÉRIAS LN</h1>
             <p className="text-sm font-semibold text-ink-soft">
-              {localMode ? '📓 modo local' : '🟢 tempo real'} · {profiles.length || 1} na galera
+              {localMode ? '📓 modo local' : '🟢 tempo real'} · {profilesAll.length} na galera
             </p>
           </div>
 
           <button
-            onClick={() => setShowProfile(true)}
+            onClick={() => openProfile(me)}
             className="flex items-center gap-2 rounded-xl border-2 border-ink bg-paper py-1 pl-1 pr-3 shadow-sketch-sm transition hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none"
           >
-            <Avatar profile={profile} size={30} ring={false} />
-            <span className="hidden font-display font-semibold sm:inline">{profile.display_name}</span>
+            <Avatar profile={me} size={30} ring={false} />
+            <span className="hidden font-display font-semibold sm:inline">{me.display_name}</span>
           </button>
         </div>
 
         {/* Toggle de view */}
-        <div className="mx-auto flex max-w-6xl gap-2 px-4">
-          {[
-            { id: 'lista', label: '📋 Minha Lista' },
-            { id: 'explorar', label: '🧭 Explorar' },
-          ].map((v) => (
+        <div className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4 sm:gap-2">
+          {VIEWS.map((v) => (
             <button
               key={v.id}
               onClick={() => setView(v.id)}
-              className={`-mb-0.5 border-b-4 px-3 py-2 font-display text-lg font-semibold transition ${
+              className={`-mb-0.5 shrink-0 border-b-4 px-3 py-2 font-display text-lg font-semibold transition ${
                 view === v.id ? 'border-accent text-ink' : 'border-transparent text-ink-faint hover:text-ink'
               }`}
             >
@@ -141,28 +153,42 @@ export default function CatalogScreen({ profile, catalog, onUpdateProfile, onSig
           ))}
         </div>
 
-        {/* Abas de categoria */}
-        <div className="mx-auto flex max-w-6xl gap-2 overflow-x-auto border-t-2 border-ink/10 px-4 py-3">
-          {CATEGORIES.map((c) => (
-            <button
-              key={c.id}
-              onClick={() => setCategory(c.id)}
-              className="shrink-0 rounded-xl border-2 border-ink px-4 py-1.5 font-display font-semibold transition"
-              style={
-                category === c.id
-                  ? { backgroundColor: c.color, color: '#fff' }
-                  : { background: '#f7f4ec' }
-              }
-            >
-              {c.emoji} {c.label}
-              {view === 'lista' && <span className="ml-1 opacity-70">{counts[c.id] || 0}</span>}
-            </button>
-          ))}
-        </div>
+        {/* Abas de categoria (só em Lista/Explorar) */}
+        {catsShown && (
+          <div className="mx-auto flex max-w-6xl gap-2 overflow-x-auto border-t-2 border-ink/10 px-4 py-3">
+            {CATEGORIES.map((c) => (
+              <button
+                key={c.id}
+                onClick={() => setCategory(c.id)}
+                className="shrink-0 rounded-xl border-2 border-ink px-4 py-1.5 font-display font-semibold transition"
+                style={
+                  category === c.id ? { backgroundColor: c.color, color: '#fff' } : { background: '#f7f4ec' }
+                }
+              >
+                {c.emoji} {c.label}
+                {view === 'lista' && <span className="ml-1 opacity-70">{counts[c.id] || 0}</span>}
+              </button>
+            ))}
+          </div>
+        )}
       </header>
 
       <main className="mx-auto max-w-6xl px-4 py-5">
-        {view === 'explorar' ? (
+        {view === 'galera' && (
+          <GaleraGrid profiles={profilesAll} statuses={statuses} meId={profile.id} onOpen={openProfile} />
+        )}
+
+        {view === 'feed' && (
+          <Feed
+            activities={activities}
+            profiles={profilesAll}
+            items={items}
+            onOpenProfile={openProfile}
+            onOpenItem={setDetailItem}
+          />
+        )}
+
+        {view === 'explorar' && (
           <ExploreScreen
             category={category}
             existingKeys={existingKeys}
@@ -170,9 +196,10 @@ export default function CatalogScreen({ profile, catalog, onUpdateProfile, onSig
             onOpen={setDetailItem}
             onAdd={(item) => addNormalized(item, 'quero')}
           />
-        ) : (
+        )}
+
+        {view === 'lista' && (
           <>
-            {/* Filtros da lista */}
             <div className="mb-4 flex flex-wrap gap-2">
               {[
                 { id: 'todos', label: 'Todos', color: '#141210' },
@@ -183,9 +210,7 @@ export default function CatalogScreen({ profile, catalog, onUpdateProfile, onSig
                   key={f.id}
                   onClick={() => setFilter(f.id)}
                   className="rounded-full border-2 border-ink px-3 py-1 text-sm font-semibold transition"
-                  style={
-                    filter === f.id ? { backgroundColor: f.color, color: '#fff' } : { background: '#f7f4ec' }
-                  }
+                  style={filter === f.id ? { backgroundColor: f.color, color: '#fff' } : { background: '#f7f4ec' }}
                 >
                   {f.label}
                 </button>
@@ -212,7 +237,7 @@ export default function CatalogScreen({ profile, catalog, onUpdateProfile, onSig
                     item={item}
                     myStatus={myStatusByItem[item.id]}
                     othersStatus={othersByItem[item.id] || []}
-                    profiles={profiles.length ? profiles : [profile]}
+                    profiles={profilesAll}
                     onOpen={setDetailItem}
                     onSetStatus={(patch) => catalog.setStatus(item.id, profile.id, patch)}
                     onClear={() => catalog.clearStatus(item.id, profile.id)}
@@ -230,18 +255,47 @@ export default function CatalogScreen({ profile, catalog, onUpdateProfile, onSig
       {detailItem && (
         <DetailsModal
           item={detailItem}
+          savedItem={savedForDetail(detailItem)}
           myStatus={statusForDetail(detailItem)}
+          comments={comments}
+          profiles={profilesAll}
+          me={me}
           onClose={() => setDetailItem(null)}
           onSetStatus={setStatusFromDetail}
+          onAddComment={(itemId, texto) => catalog.addComment(itemId, profile.id, texto)}
+          onRemoveComment={(id) => catalog.removeComment(id)}
+          onOpenProfile={(p) => {
+            setDetailItem(null)
+            openProfile(p)
+          }}
         />
       )}
 
-      {showProfile && (
+      {/* Perfil (meu = editável; dos outros = leitura) */}
+      {viewingProfile && (
+        <ProfileView
+          profile={viewingProfile}
+          items={items}
+          statuses={statuses}
+          isMe={viewingProfile.id === profile.id}
+          onEdit={() => {
+            setViewingProfile(null)
+            setShowEditProfile(true)
+          }}
+          onClose={() => setViewingProfile(null)}
+          onOpenItem={(item) => {
+            setViewingProfile(null)
+            setDetailItem(item)
+          }}
+        />
+      )}
+
+      {showEditProfile && (
         <ProfileModal
-          profile={profile}
-          myStats={myStats}
+          profile={me}
+          myItems={myItems}
           onSave={onUpdateProfile}
-          onClose={() => setShowProfile(false)}
+          onClose={() => setShowEditProfile(false)}
           onSignOut={onSignOut}
         />
       )}

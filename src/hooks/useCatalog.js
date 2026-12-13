@@ -4,6 +4,8 @@ import { supabase, supabaseReady } from '../lib/supabase'
 const LS_ITEMS = 'ferias-ln-items'
 const LS_STATUS = 'ferias-ln-status'
 const LS_PROFILES = 'ferias-ln-profiles'
+const LS_COMMENTS = 'ferias-ln-comments'
+const LS_ACTIVITIES = 'ferias-ln-activities'
 
 function load(key) {
   try {
@@ -22,9 +24,11 @@ export function useCatalog() {
   const [items, setItems] = useState(() => (supabaseReady ? [] : load(LS_ITEMS)))
   const [statuses, setStatuses] = useState(() => (supabaseReady ? [] : load(LS_STATUS)))
   const [profiles, setProfiles] = useState(() => (supabaseReady ? [] : load(LS_PROFILES)))
+  const [comments, setComments] = useState(() => (supabaseReady ? [] : load(LS_COMMENTS)))
+  const [activities, setActivities] = useState(() => (supabaseReady ? [] : load(LS_ACTIVITIES)))
   const [loading, setLoading] = useState(supabaseReady)
   const localMode = !supabaseReady
-  const persisted = useRef({ items, statuses, profiles })
+  const persisted = useRef({ items, statuses, profiles, comments, activities })
 
   // Persistência local (modo offline)
   useEffect(() => {
@@ -39,6 +43,14 @@ export function useCatalog() {
     if (localMode) save(LS_PROFILES, profiles)
     persisted.current.profiles = profiles
   }, [profiles, localMode])
+  useEffect(() => {
+    if (localMode) save(LS_COMMENTS, comments)
+    persisted.current.comments = comments
+  }, [comments, localMode])
+  useEffect(() => {
+    if (localMode) save(LS_ACTIVITIES, activities)
+    persisted.current.activities = activities
+  }, [activities, localMode])
 
   // Carga inicial + Realtime (modo Supabase)
   useEffect(() => {
@@ -47,15 +59,19 @@ export function useCatalog() {
 
     async function initialLoad() {
       setLoading(true)
-      const [it, st, pr] = await Promise.all([
+      const [it, st, pr, cm, ac] = await Promise.all([
         supabase.from('items').select('*').order('created_at', { ascending: false }),
         supabase.from('item_status').select('*'),
         supabase.from('profiles').select('*'),
+        supabase.from('comments').select('*').order('created_at', { ascending: true }),
+        supabase.from('activities').select('*').order('created_at', { ascending: false }).limit(100),
       ])
       if (!active) return
       setItems(it.data || [])
       setStatuses(st.data || [])
       setProfiles(pr.data || [])
+      setComments(cm.data || [])
+      setActivities(ac.data || [])
       setLoading(false)
     }
     initialLoad()
@@ -71,6 +87,12 @@ export function useCatalog() {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, (p) =>
         setProfiles((cur) => applyChange(cur, p)),
       )
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'comments' }, (p) =>
+        setComments((cur) => applyChange(cur, p, true)),
+      )
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'activities' }, (p) =>
+        setActivities((cur) => applyChange(cur, p)),
+      )
       .subscribe()
 
     // Fallback: re-sincroniza a cada 15s caso o realtime falhe
@@ -84,6 +106,24 @@ export function useCatalog() {
   }, [])
 
   // ---- Ações ----
+
+  // Registra uma atividade no feed (silenciosa — não bloqueia o fluxo).
+  const logActivity = useCallback(
+    async (profileId, tipo, itemId = null, data = {}) => {
+      const row = { profile_id: profileId, tipo, item_id: itemId, data }
+      if (localMode) {
+        const local = { ...row, id: crypto.randomUUID(), created_at: new Date().toISOString() }
+        setActivities((cur) => [local, ...cur].slice(0, 100))
+        return
+      }
+      try {
+        await supabase.from('activities').insert(row)
+      } catch {
+        /* feed é best-effort */
+      }
+    },
+    [localMode],
+  )
 
   // Adiciona um item do catálogo à lista compartilhada (ou retorna o existente).
   const addItem = useCallback(
@@ -101,6 +141,7 @@ export function useCatalog() {
       if (localMode) {
         const local = { ...row, id: crypto.randomUUID(), created_at: new Date().toISOString() }
         setItems((cur) => [local, ...cur])
+        logActivity(profileId, 'add', local.id, { title: local.title, category: local.category })
         return local
       }
       const { data, error } = await supabase.from('items').insert(row).select().single()
@@ -116,9 +157,10 @@ export function useCatalog() {
         return found
       }
       setItems((cur) => [data, ...cur.filter((i) => i.id !== data.id)])
+      logActivity(profileId, 'add', data.id, { title: data.title, category: data.category })
       return data
     },
-    [localMode],
+    [localMode, logActivity],
   )
 
   const removeItem = useCallback(
@@ -153,6 +195,16 @@ export function useCatalog() {
         return [...rest, merged]
       })
 
+      // Feed só quando o status em si muda (não em ajuste de nota/coop).
+      if (patch.status && patch.status !== existing?.status) {
+        const item = persisted.current.items.find((i) => i.id === itemId)
+        logActivity(profileId, 'status', itemId, {
+          status: patch.status,
+          title: item?.title,
+          category: item?.category,
+        })
+      }
+
       if (localMode) return
       await supabase
         .from('item_status')
@@ -167,7 +219,7 @@ export function useCatalog() {
           { onConflict: 'item_id,profile_id' },
         )
     },
-    [localMode],
+    [localMode, logActivity],
   )
 
   const clearStatus = useCallback(
@@ -181,6 +233,33 @@ export function useCatalog() {
           .delete()
           .eq('item_id', itemId)
           .eq('profile_id', profileId)
+    },
+    [localMode],
+  )
+
+  // Comentário em um item (+ registra no feed).
+  const addComment = useCallback(
+    async (itemId, profileId, texto) => {
+      const clean = texto.trim()
+      if (!clean) return
+      const row = { item_id: itemId, profile_id: profileId, texto: clean }
+      if (localMode) {
+        const local = { ...row, id: crypto.randomUUID(), created_at: new Date().toISOString() }
+        setComments((cur) => [...cur, local])
+      } else {
+        const { data } = await supabase.from('comments').insert(row).select().single()
+        if (data) setComments((cur) => (cur.some((c) => c.id === data.id) ? cur : [...cur, data]))
+      }
+      const item = persisted.current.items.find((i) => i.id === itemId)
+      logActivity(profileId, 'comment', itemId, { title: item?.title, category: item?.category, texto: clean })
+    },
+    [localMode, logActivity],
+  )
+
+  const removeComment = useCallback(
+    async (commentId) => {
+      setComments((cur) => cur.filter((c) => c.id !== commentId))
+      if (!localMode) await supabase.from('comments').delete().eq('id', commentId)
     },
     [localMode],
   )
@@ -201,22 +280,27 @@ export function useCatalog() {
     items,
     statuses,
     profiles,
+    comments,
+    activities,
     loading,
     localMode,
     addItem,
     removeItem,
     setStatus,
     clearStatus,
+    addComment,
+    removeComment,
     upsertLocalProfile,
   }
 }
 
 // Aplica um evento de realtime a uma lista mantendo-a consistente.
-function applyChange(list, payload) {
+// append=true insere no fim (ordem cronológica, ex.: comentários).
+function applyChange(list, payload, append = false) {
   const { eventType, new: newRow, old: oldRow } = payload
   if (eventType === 'INSERT') {
     if (list.some((r) => r.id === newRow.id)) return list
-    return [newRow, ...list]
+    return append ? [...list, newRow] : [newRow, ...list]
   }
   if (eventType === 'UPDATE') {
     return list.map((r) => (r.id === newRow.id ? newRow : r))

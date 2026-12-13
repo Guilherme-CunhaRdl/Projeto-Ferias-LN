@@ -5,14 +5,30 @@ import { STATUS, statusById, categoryById } from '../data/constants'
 // Modal de detalhes de um item: capa grande, sinopse, metadados e ações de status.
 // `item` é o objeto normalizado (da lista OU de um resultado de explorar/busca).
 // `myStatus` só existe quando o item já está na lista do usuário.
-export default function DetailsModal({ item, myStatus, onClose, onSetStatus, onAdd }) {
+export default function DetailsModal({
+  item,
+  savedItem,
+  myStatus,
+  comments = [],
+  profiles = [],
+  me,
+  onClose,
+  onSetStatus,
+  onAddComment,
+  onRemoveComment,
+  onOpenProfile,
+}) {
   const [details, setDetails] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [commentText, setCommentText] = useState('')
   const cat = categoryById[item.category]
   const current = myStatus?.status || null
   const naLista = Boolean(myStatus)
+  const profileById = Object.fromEntries(profiles.map((p) => [p.id, p]))
+  // Comentários só do item já salvo.
+  const itemComments = savedItem ? comments.filter((c) => c.item_id === savedItem.id) : []
 
   useEffect(() => {
     let active = true
@@ -137,6 +153,89 @@ export default function DetailsModal({ item, myStatus, onClose, onSetStatus, onA
                 </button>
               ))}
             </div>
+          </div>
+
+          {/* Comentários */}
+          <div className="border-t-2 border-dashed border-ink/20 pt-4">
+            <p className="mb-3 font-display font-semibold text-ink-soft">
+              💬 Comentários {itemComments.length > 0 && `(${itemComments.length})`}
+            </p>
+
+            {!savedItem ? (
+              <p className="rounded-xl bg-paper-2 p-3 text-sm text-ink-faint">
+                Adiciona à lista pra liberar os comentários da galera.
+              </p>
+            ) : (
+              <>
+                <div className="mb-3 space-y-2">
+                  {itemComments.length === 0 && (
+                    <p className="text-sm text-ink-faint">Ninguém comentou ainda. Quebra o gelo.</p>
+                  )}
+                  {itemComments.map((c) => {
+                    const p = profileById[c.profile_id]
+                    return (
+                      <div key={c.id} className="flex gap-2 rounded-xl bg-paper-2 p-2">
+                        <button
+                          onClick={() => p && onOpenProfile?.(p)}
+                          className="h-8 w-8 shrink-0 overflow-hidden rounded-lg border-2 border-ink"
+                          style={{ backgroundColor: p?.cor || '#e8482b' }}
+                          title={p?.display_name}
+                        >
+                          {p?.avatar_url ? (
+                            <img src={p.avatar_url} alt="" className="h-full w-full object-cover" />
+                          ) : (
+                            <span className="font-display text-sm font-bold text-white">
+                              {(p?.display_name || '?').charAt(0).toUpperCase()}
+                            </span>
+                          )}
+                        </button>
+                        <div className="flex-1">
+                          <p className="text-sm">
+                            <button
+                              onClick={() => p && onOpenProfile?.(p)}
+                              className="font-display font-semibold hover:underline"
+                            >
+                              {p?.humor} {p?.display_name || 'Alguém'}
+                            </button>{' '}
+                            <span className="text-ink-soft">{c.texto}</span>
+                          </p>
+                        </div>
+                        {c.profile_id === me?.id && (
+                          <button
+                            onClick={() => onRemoveComment?.(c.id)}
+                            className="shrink-0 text-sm text-ink-faint hover:text-accent"
+                            title="Apagar"
+                          >
+                            🗑
+                          </button>
+                        )}
+                      </div>
+                    )
+                  })}
+                </div>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault()
+                    if (commentText.trim()) {
+                      onAddComment?.(savedItem.id, commentText)
+                      setCommentText('')
+                    }
+                  }}
+                  className="flex gap-2"
+                >
+                  <input
+                    className="ln-input"
+                    placeholder="Comenta aí…"
+                    value={commentText}
+                    onChange={(e) => setCommentText(e.target.value)}
+                    maxLength={280}
+                  />
+                  <button type="submit" className="ln-btn-primary px-3" disabled={!commentText.trim()}>
+                    Enviar
+                  </button>
+                </form>
+              </>
+            )}
           </div>
         </div>
       </div>

@@ -1,29 +1,35 @@
 import { useState } from 'react'
-import { avatarPresets, corPresets } from '../data/assets'
-import { uploadAvatar } from '../lib/upload'
-import { CATEGORIES, STATUS } from '../data/constants'
-import Avatar from './Avatar'
+import { avatarPresets } from '../data/assets'
+import { uploadImage } from '../lib/upload'
+import { THEME_PRESETS, resolveTheme, themeVars, HUMORES } from '../data/themes'
+import { categoryById } from '../data/constants'
 
-// Modal de perfil: edição (nome, avatar, cor, bio) + estatísticas pessoais.
-export default function ProfileModal({ profile, myStats, onSave, onClose, onSignOut }) {
+// Editor de perfil: avatar, banner (GIF ok), humor, bio, tema (presets + custom)
+// e favorito fixado. O preview no topo mostra o tema ao vivo.
+export default function ProfileModal({ profile, myItems, onSave, onClose, onSignOut }) {
   const [name, setName] = useState(profile.display_name)
   const [avatarUrl, setAvatarUrl] = useState(profile.avatar_url)
-  const [cor, setCor] = useState(profile.cor || corPresets[0])
+  const [bannerUrl, setBannerUrl] = useState(profile.banner_url || null)
+  const [humor, setHumor] = useState(profile.humor || '')
   const [bio, setBio] = useState(profile.bio || '')
-  const [uploading, setUploading] = useState(false)
+  const [theme, setTheme] = useState(resolveTheme(profile.theme))
+  const [favorite, setFavorite] = useState(profile.favorite_item_id || '')
+  const [uploading, setUploading] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
-  async function handleFile(e) {
+  async function handleFile(e, kind) {
     const file = e.target.files?.[0]
     if (!file) return
-    setUploading(true)
+    setUploading(kind)
+    setError('')
     try {
-      setAvatarUrl(await uploadAvatar(file))
+      const url = await uploadImage(file)
+      kind === 'avatar' ? setAvatarUrl(url) : setBannerUrl(url)
     } catch (err) {
-      setError('Falha no upload: ' + err.message)
+      setError(err.message)
     } finally {
-      setUploading(false)
+      setUploading('')
     }
   }
 
@@ -34,7 +40,17 @@ export default function ProfileModal({ profile, myStats, onSave, onClose, onSign
     }
     setSaving(true)
     try {
-      await onSave({ display_name: name.trim(), avatar_url: avatarUrl, cor, bio: bio.trim() })
+      await onSave({
+        display_name: name.trim(),
+        avatar_url: avatarUrl,
+        banner_url: bannerUrl,
+        humor,
+        bio: bio.trim(),
+        theme,
+        // mantém compat com a coluna antiga "cor": usa o accent do tema.
+        cor: theme.accent,
+        favorite_item_id: favorite || null,
+      })
       onClose()
     } catch (err) {
       setError(err.message)
@@ -43,109 +59,163 @@ export default function ProfileModal({ profile, myStats, onSave, onClose, onSign
     }
   }
 
-  const preview = { ...profile, display_name: name, avatar_url: avatarUrl, cor }
+  const preview = themeVars(theme)
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto bg-ink/60 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[70] flex items-start justify-center overflow-y-auto bg-black/70 p-4 backdrop-blur-sm"
       onClick={onClose}
     >
-      <div className="ln-card my-8 w-full max-w-lg animate-fade-up p-6" onClick={(e) => e.stopPropagation()}>
-        <div className="mb-5 flex items-center justify-between">
-          <h2 className="ln-underline font-display text-3xl font-bold">Meu Perfil</h2>
-          <button onClick={onClose} className="ln-btn-ghost px-3">✕</button>
-        </div>
-
-        {/* Preview + concluídos por categoria */}
-        <div
-          className="mb-4 flex items-center gap-4 rounded-2xl border-2 border-ink p-4"
-          style={{ backgroundColor: cor + '18' }}
-        >
-          <Avatar profile={preview} size={72} />
-          <div className="flex-1">
-            <p className="font-display text-2xl font-bold">{name || 'Sem nome'}</p>
-            {bio && <p className="font-semibold text-ink-soft">{bio}</p>}
-            <div className="mt-2 flex flex-wrap gap-3 text-sm font-semibold text-ink-soft">
-              {CATEGORIES.map((c) => (
-                <span key={c.id}>
-                  {c.emoji} {myStats.concluidoPorCat[c.id] || 0}
-                </span>
-              ))}
-            </div>
+      <div className="ln-card my-8 w-full max-w-lg animate-fade-up p-0" onClick={(e) => e.stopPropagation()}>
+        {/* Preview com tema ao vivo */}
+        <div className="overflow-hidden rounded-t-2xl">
+          <div className="relative h-24" style={{ background: bannerUrl ? undefined : `linear-gradient(120deg, ${theme.accent}, ${theme.panel})` }}>
+            {bannerUrl && <img src={bannerUrl} alt="" className="h-full w-full object-cover" />}
           </div>
-        </div>
-
-        {/* Estatísticas por status */}
-        <div className="mb-6 grid grid-cols-3 gap-3 text-center">
-          {STATUS.map((s) => (
+          <div className="flex items-center gap-3 px-4 pb-3" style={{ ...preview, marginTop: 0 }}>
             <div
-              key={s.id}
-              className="rounded-xl border-2 border-ink p-3"
-              style={{ backgroundColor: s.color + '1f' }}
+              className="-mt-6 h-16 w-16 overflow-hidden rounded-2xl border-4"
+              style={{ borderColor: theme.bg, backgroundColor: theme.accent }}
             >
-              <p className="font-display text-3xl font-bold" style={{ color: s.color }}>
-                {myStats.porStatus[s.id] || 0}
-              </p>
-              <p className="text-sm font-semibold text-ink-soft">
-                {s.emoji} {s.label}
-              </p>
+              {avatarUrl ? (
+                <img src={avatarUrl} alt="" className="h-full w-full object-cover" />
+              ) : (
+                <div className="flex h-full w-full items-center justify-center font-display text-2xl font-bold text-white">
+                  {(name || '?').charAt(0).toUpperCase()}
+                </div>
+              )}
             </div>
-          ))}
-        </div>
-
-        {/* Edição */}
-        <div className="space-y-4">
-          <div className="flex items-center gap-4">
-            <label className="ln-btn-ghost cursor-pointer text-sm">
-              {uploading ? 'Enviando…' : '📷 Trocar foto'}
-              <input type="file" accept="image/*" className="hidden" onChange={handleFile} />
-            </label>
-            <div className="flex flex-wrap gap-2">
-              {avatarPresets.map((a) => (
-                <button
-                  key={a.id}
-                  type="button"
-                  onClick={() => setAvatarUrl(a.src)}
-                  className={`h-10 w-10 overflow-hidden rounded-xl border-2 bg-white ${
-                    avatarUrl === a.src ? 'border-accent shadow-sketch-sm' : 'border-ink/30'
-                  }`}
-                >
-                  <img src={a.src} alt={a.nome} className="h-full w-full object-cover" />
-                </button>
-              ))}
+            <div className="pt-1">
+              <p className="font-display text-lg font-bold" style={{ color: theme.text }}>
+                {humor} {name || 'Teu nome'}
+              </p>
+              <p className="text-sm" style={{ color: theme.accent }}>
+                prévia do teu tema
+              </p>
             </div>
           </div>
+        </div>
 
+        <div className="space-y-5 p-5">
+          <div className="flex items-center justify-between">
+            <h2 className="ln-underline font-display text-2xl font-bold">Editar Perfil</h2>
+            <button onClick={onClose} className="ln-btn-ghost px-3">✕</button>
+          </div>
+
+          {/* Uploads */}
+          <div className="flex flex-wrap gap-2">
+            <label className="ln-btn-ghost cursor-pointer text-sm">
+              {uploading === 'avatar' ? 'Enviando…' : '📷 Foto'}
+              <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="hidden" onChange={(e) => handleFile(e, 'avatar')} />
+            </label>
+            <label className="ln-btn-ghost cursor-pointer text-sm">
+              {uploading === 'banner' ? 'Enviando…' : '🖼️ Banner'}
+              <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="hidden" onChange={(e) => handleFile(e, 'banner')} />
+            </label>
+            {bannerUrl && (
+              <button onClick={() => setBannerUrl(null)} className="ln-btn-ghost text-sm">
+                Remover banner
+              </button>
+            )}
+            <span className="self-center text-xs text-ink-faint">GIF ok · até 8MB</span>
+          </div>
+
+          {/* Bonecos preset */}
+          <div className="flex flex-wrap gap-2">
+            {avatarPresets.map((a) => (
+              <button
+                key={a.id}
+                type="button"
+                onClick={() => setAvatarUrl(a.src)}
+                className={`h-10 w-10 overflow-hidden rounded-xl border-2 bg-white ${
+                  avatarUrl === a.src ? 'border-accent shadow-sketch-sm' : 'border-ink/30'
+                }`}
+              >
+                <img src={a.src} alt={a.nome} className="h-full w-full object-cover" />
+              </button>
+            ))}
+          </div>
+
+          {/* Nome */}
           <div>
             <label className="mb-1 block font-display font-semibold text-ink-soft">Nome</label>
             <input className="ln-input" value={name} onChange={(e) => setName(e.target.value)} maxLength={24} />
           </div>
 
+          {/* Humor */}
           <div>
-            <label className="mb-1 block font-display font-semibold text-ink-soft">Cor de destaque</label>
-            <div className="flex flex-wrap gap-2">
-              {corPresets.map((c) => (
+            <label className="mb-1 block font-display font-semibold text-ink-soft">Humor</label>
+            <div className="flex flex-wrap gap-1">
+              <button
+                onClick={() => setHumor('')}
+                className={`h-9 w-9 rounded-lg border-2 text-sm ${humor === '' ? 'border-accent' : 'border-ink/20'}`}
+              >
+                —
+              </button>
+              {HUMORES.map((h) => (
                 <button
-                  key={c}
-                  type="button"
-                  onClick={() => setCor(c)}
-                  className={`h-8 w-8 rounded-full border-2 ${
-                    cor === c ? 'scale-110 border-ink shadow-sketch-sm' : 'border-ink/20'
-                  }`}
-                  style={{ backgroundColor: c }}
-                />
+                  key={h}
+                  onClick={() => setHumor(h)}
+                  className={`h-9 w-9 rounded-lg border-2 text-lg ${humor === h ? 'border-accent bg-paper-2' : 'border-ink/20'}`}
+                >
+                  {h}
+                </button>
               ))}
             </div>
           </div>
 
+          {/* Bio */}
           <div>
             <label className="mb-1 block font-display font-semibold text-ink-soft">Status / bio</label>
-            <input className="ln-input" value={bio} onChange={(e) => setBio(e.target.value)} maxLength={60} />
+            <input className="ln-input" value={bio} onChange={(e) => setBio(e.target.value)} maxLength={80} placeholder="Ex: só entro se for co-op" />
+          </div>
+
+          {/* Favorito fixado */}
+          <div>
+            <label className="mb-1 block font-display font-semibold text-ink-soft">Favorito fixado</label>
+            <select className="ln-input" value={favorite} onChange={(e) => setFavorite(e.target.value)}>
+              <option value="">Nenhum</option>
+              {myItems.map((i) => (
+                <option key={i.id} value={i.id}>
+                  {categoryById[i.category].emoji} {i.title}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Tema */}
+          <div>
+            <label className="mb-2 block font-display font-semibold text-ink-soft">Tema (acompanha teu perfil)</label>
+            <div className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {THEME_PRESETS.map((t) => {
+                const active = theme.bg === t.bg && theme.accent === t.accent
+                return (
+                  <button
+                    key={t.id}
+                    onClick={() => setTheme({ bg: t.bg, panel: t.panel, accent: t.accent, text: t.text })}
+                    className={`flex items-center gap-2 rounded-xl border-2 p-2 text-left ${active ? 'border-accent shadow-sketch-sm' : 'border-ink/20'}`}
+                  >
+                    <span className="flex gap-1">
+                      <i className="h-5 w-5 rounded-full" style={{ backgroundColor: t.bg, border: '1px solid #0003' }} />
+                      <i className="h-5 w-5 rounded-full" style={{ backgroundColor: t.accent }} />
+                    </span>
+                    <span className="text-xs font-semibold">{t.nome}</span>
+                  </button>
+                )
+              })}
+            </div>
+            {/* Custom */}
+            <div className="grid grid-cols-2 gap-3 rounded-xl border-2 border-ink/20 p-3 sm:grid-cols-4">
+              <ColorField label="Fundo" value={theme.bg} onChange={(v) => setTheme({ ...theme, bg: v })} />
+              <ColorField label="Cards" value={theme.panel} onChange={(v) => setTheme({ ...theme, panel: v })} />
+              <ColorField label="Destaque" value={theme.accent} onChange={(v) => setTheme({ ...theme, accent: v })} />
+              <ColorField label="Texto" value={theme.text} onChange={(v) => setTheme({ ...theme, text: v })} />
+            </div>
           </div>
 
           {error && <p className="animate-shake font-semibold text-accent">{error}</p>}
 
-          <div className="flex gap-3 pt-2">
+          <div className="flex gap-3">
             <button onClick={save} className="ln-btn-primary flex-1" disabled={saving || uploading}>
               {saving ? 'Salvando…' : 'Salvar'}
             </button>
@@ -155,4 +225,27 @@ export default function ProfileModal({ profile, myStats, onSave, onClose, onSign
       </div>
     </div>
   )
+}
+
+function ColorField({ label, value, onChange }) {
+  return (
+    <label className="flex flex-col items-center gap-1 text-xs font-semibold text-ink-soft">
+      {label}
+      <input
+        type="color"
+        value={toHex(value)}
+        onChange={(e) => onChange(e.target.value)}
+        className="h-9 w-full cursor-pointer rounded-lg border-2 border-ink/20 bg-transparent"
+      />
+    </label>
+  )
+}
+
+// input[type=color] só aceita #rrggbb; converte rgb()/curto se vier assim.
+function toHex(c) {
+  if (!c) return '#000000'
+  if (c.startsWith('#')) return c.length === 4 ? '#' + [...c.slice(1)].map((x) => x + x).join('') : c
+  const m = /rgb\((\d+),\s*(\d+),\s*(\d+)\)/.exec(c)
+  if (!m) return '#000000'
+  return '#' + [m[1], m[2], m[3]].map((n) => Number(n).toString(16).padStart(2, '0')).join('')
 }
