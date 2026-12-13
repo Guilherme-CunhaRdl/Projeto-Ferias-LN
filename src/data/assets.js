@@ -3,13 +3,16 @@ export const assets = {
   lnIcon: '/LN_icon.jpg',
   macaco: '/AO VIVO (1).png',
   tga: '/AO VIVO (2).png',
+  // Novos bonecos "rabiscados" (linha preta, fundo branco).
   galera: {
-    Rian: '/Rian (2).png',
-    Klayver: '/Klayver (2).png',
-    Edivan: '/Edivan.png',
-    Guilherme: '/Guilherme (2).png',
-    Breno: '/Breno (2).png',
-    Thuany: '/Thuany.png',
+    Rian: '/RianNovo.webp',
+    Klayver: '/KlayverNovo.webp',
+    Edivan: '/EdivanNovo.webp',
+    Guilherme: '/GuilhermeNovo.webp',
+    Breno: '/BrenoNovo.webp',
+    Thuany: '/ThuanyNovo.webp',
+    Eduardo: '/DuduNovo.webp',
+    Victor: '/VictorNovo.webp',
   },
   mascotes: ['/CupheadCharacterPose.png', '/Peak.png', '/Pico.png', '/LegoBAtamn.webp', '/Nerd.png'],
 }
@@ -22,14 +25,13 @@ export const avatarPresets = Object.entries(assets.galera).map(([nome, src]) => 
   src,
 }))
 
-// Cores de destaque sugeridas para o perfil.
+// Paleta preto & branco (estilo caderno de rabiscos). A "cor" de cada perfil
+// agora é só um tom de cinza/preto usado nos detalhes à mão.
 export const corPresets = [
-  '#ff1e1e', // ln-red
-  '#ff8a00',
-  '#ffd400',
-  '#3ddc84',
-  '#00b3ff',
-  '#8a5cff',
-  '#ff4fa3',
-  '#ffffff',
+  '#111111', // grafite
+  '#333333',
+  '#555555',
+  '#777777',
+  '#2b2b2b',
+  '#000000',
 ]

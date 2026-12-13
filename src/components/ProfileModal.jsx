@@ -4,7 +4,7 @@ import { uploadAvatar } from '../lib/upload'
 import { CATEGORIES, STATUS } from '../data/constants'
 import Avatar from './Avatar'
 
-// Modal de perfil: edição (nome, avatar, cor, bio) + estatísticas pessoais.
+// Modal de perfil: edição (nome, avatar, traço, bio) + estatísticas pessoais.
 export default function ProfileModal({ profile, myStats, onSave, onClose, onSignOut }) {
   const [name, setName] = useState(profile.display_name)
   const [avatarUrl, setAvatarUrl] = useState(profile.avatar_url)
@@ -44,32 +44,28 @@ export default function ProfileModal({ profile, myStats, onSave, onClose, onSign
   }
 
   const preview = { ...profile, display_name: name, avatar_url: avatarUrl, cor }
+  const doodle = { borderRadius: '255px 15px 225px 15px / 15px 225px 15px 255px' }
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/80 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-ink/40 p-4 backdrop-blur-[2px]"
       onClick={onClose}
     >
-      <div
-        className="ln-card my-10 w-full max-w-lg p-6 shadow-ln-glow"
-        onClick={(e) => e.stopPropagation()}
-      >
+      <div className="ln-card my-10 w-full max-w-lg p-6" onClick={(e) => e.stopPropagation()}>
         <div className="mb-5 flex items-center justify-between">
-          <h2 className="font-display text-2xl">Meu Perfil</h2>
+          <h2 className="ln-underline font-display text-3xl">Meu Perfil</h2>
           <button onClick={onClose} className="ln-btn-ghost px-3">
             ✕
           </button>
         </div>
 
         {/* Preview + estatísticas */}
-        <div className="mb-6 flex items-center gap-4 rounded-xl border border-ln-border bg-ln-dark p-4">
+        <div className="ln-card-2 mb-6 flex items-center gap-4 p-4">
           <Avatar profile={preview} size={72} />
           <div className="flex-1">
-            <p className="font-display text-xl" style={{ color: cor }}>
-              {name || 'Sem nome'}
-            </p>
-            {bio && <p className="text-sm text-ln-gray">{bio}</p>}
-            <div className="mt-2 flex flex-wrap gap-3 text-xs text-ln-gray">
+            <p className="font-display text-2xl">{name || 'Sem nome'}</p>
+            {bio && <p className="font-hand text-lg text-ink-soft">{bio}</p>}
+            <div className="mt-2 flex flex-wrap gap-3 font-hand text-base text-ink-soft">
               {CATEGORIES.map((c) => (
                 <span key={c.id}>
                   {c.emoji} {myStats.concluidoPorCat[c.id] || 0}
@@ -81,11 +77,9 @@ export default function ProfileModal({ profile, myStats, onSave, onClose, onSign
 
         <div className="mb-6 grid grid-cols-3 gap-3 text-center">
           {STATUS.map((s) => (
-            <div key={s.id} className="rounded-lg border border-ln-border bg-ln-dark p-3">
-              <p className="font-display text-2xl" style={{ color: s.color }}>
-                {myStats.porStatus[s.id] || 0}
-              </p>
-              <p className="text-xs text-ln-gray">
+            <div key={s.id} className="border-2 border-ink bg-paper p-3" style={doodle}>
+              <p className="font-display text-3xl">{myStats.porStatus[s.id] || 0}</p>
+              <p className="font-hand text-base text-ink-soft">
                 {s.emoji} {s.label}
               </p>
             </div>
@@ -105,9 +99,10 @@ export default function ProfileModal({ profile, myStats, onSave, onClose, onSign
                   key={a.id}
                   type="button"
                   onClick={() => setAvatarUrl(a.src)}
-                  className={`h-10 w-10 overflow-hidden rounded-full border-2 ${
-                    avatarUrl === a.src ? 'border-ln-red' : 'border-ln-border'
+                  className={`h-10 w-10 overflow-hidden border-2 bg-paper ${
+                    avatarUrl === a.src ? 'border-ink shadow-sketch-sm' : 'border-ink/30'
                   }`}
+                  style={doodle}
                 >
                   <img src={a.src} alt={a.nome} className="h-full w-full object-cover" />
                 </button>
@@ -116,42 +111,36 @@ export default function ProfileModal({ profile, myStats, onSave, onClose, onSign
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-ln-gray">
-              Nome
-            </label>
+            <label className="mb-1 block font-hand text-lg text-ink-soft">Nome</label>
             <input className="ln-input" value={name} onChange={(e) => setName(e.target.value)} maxLength={24} />
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-ln-gray">
-              Cor de destaque
-            </label>
+            <label className="mb-1 block font-hand text-lg text-ink-soft">Cor do traço</label>
             <div className="flex flex-wrap gap-2">
               {corPresets.map((c) => (
                 <button
                   key={c}
                   type="button"
                   onClick={() => setCor(c)}
-                  className={`h-8 w-8 rounded-full border-2 ${
-                    cor === c ? 'scale-110 border-white' : 'border-transparent'
+                  className={`h-8 w-8 border-2 ${
+                    cor === c ? 'scale-110 border-ink shadow-sketch-sm' : 'border-ink/30'
                   }`}
-                  style={{ backgroundColor: c }}
+                  style={{ backgroundColor: c, ...doodle }}
                 />
               ))}
             </div>
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-ln-gray">
-              Status / bio
-            </label>
+            <label className="mb-1 block font-hand text-lg text-ink-soft">Status / bio</label>
             <input className="ln-input" value={bio} onChange={(e) => setBio(e.target.value)} maxLength={60} />
           </div>
 
-          {error && <p className="animate-shake text-sm text-ln-red">{error}</p>}
+          {error && <p className="animate-shake font-hand text-lg text-ink">{error}</p>}
 
           <div className="flex gap-3 pt-2">
-            <button onClick={save} className="ln-btn-red flex-1" disabled={saving || uploading}>
+            <button onClick={save} className="ln-btn-primary flex-1" disabled={saving || uploading}>
               {saving ? 'Salvando…' : 'Salvar'}
             </button>
             <button onClick={onSignOut} className="ln-btn-ghost">

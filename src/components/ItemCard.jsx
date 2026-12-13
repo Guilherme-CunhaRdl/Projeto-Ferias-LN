@@ -11,6 +11,7 @@ export default function ItemCard({ item, myStatus, othersStatus, profiles, onSet
   const current = myStatus?.status || null
 
   const profileById = Object.fromEntries(profiles.map((p) => [p.id, p]))
+  const doodle = { borderRadius: '255px 15px 225px 15px / 15px 225px 15px 255px' }
 
   function chooseStatus(id) {
     if (current === id) onClear()
@@ -18,10 +19,13 @@ export default function ItemCard({ item, myStatus, othersStatus, profiles, onSet
   }
 
   return (
-    <div className="ln-card group flex flex-col overflow-hidden transition hover:border-ln-red/40">
-      <div className="relative aspect-[2/3] w-full bg-ln-black">
+    <div
+      className="ln-card group flex flex-col overflow-hidden transition hover:-translate-y-0.5"
+      style={doodle}
+    >
+      <div className="relative aspect-[2/3] w-full border-b-2 border-ink bg-paper-2">
         {item.image ? (
-          <img src={item.image} alt="" className="h-full w-full object-cover" />
+          <img src={item.image} alt="" className="h-full w-full object-cover grayscale" />
         ) : (
           <div className="flex h-full w-full items-center justify-center text-5xl opacity-30">
             {cat.emoji}
@@ -29,10 +33,7 @@ export default function ItemCard({ item, myStatus, othersStatus, profiles, onSet
         )}
 
         {current && (
-          <div
-            className="absolute left-2 top-2 flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold text-black"
-            style={{ backgroundColor: statusById[current].color }}
-          >
+          <div className="absolute left-2 top-2 flex items-center gap-1 border-2 border-ink bg-paper px-2 py-0.5 font-hand text-base text-ink shadow-sketch-sm">
             {statusById[current].emoji} {statusById[current].label}
           </div>
         )}
@@ -55,7 +56,7 @@ export default function ItemCard({ item, myStatus, othersStatus, profiles, onSet
         <button
           onClick={onRemove}
           title="Remover da lista"
-          className="absolute right-1 top-1 hidden rounded bg-black/70 px-1.5 text-sm hover:text-ln-red group-hover:block"
+          className="absolute right-1 top-1 hidden border border-ink bg-paper px-1.5 text-sm group-hover:block"
         >
           🗑
         </button>
@@ -63,8 +64,8 @@ export default function ItemCard({ item, myStatus, othersStatus, profiles, onSet
 
       <div className="flex flex-1 flex-col gap-2 p-3">
         <div>
-          <p className="line-clamp-2 text-sm font-semibold leading-tight">{item.title}</p>
-          {item.year && <p className="text-xs text-ln-gray">{item.year}</p>}
+          <p className="line-clamp-2 font-display text-base leading-tight">{item.title}</p>
+          {item.year && <p className="font-hand text-base text-ink-faint">{item.year}</p>}
         </div>
 
         {/* Status */}
@@ -73,12 +74,11 @@ export default function ItemCard({ item, myStatus, othersStatus, profiles, onSet
             <button
               key={s.id}
               onClick={() => chooseStatus(s.id)}
-              className={`rounded px-1 py-1 text-xs font-semibold transition ${
+              className={`border-2 border-ink px-1 py-1 text-sm transition ${
                 current === s.id
-                  ? 'text-black'
-                  : 'border border-ln-border text-ln-gray hover:border-ln-red/50'
+                  ? 'bg-ink text-paper'
+                  : 'bg-paper text-ink-soft hover:bg-paper-2'
               }`}
-              style={current === s.id ? { backgroundColor: s.color } : {}}
               title={s.label}
             >
               {s.emoji}
@@ -88,10 +88,10 @@ export default function ItemCard({ item, myStatus, othersStatus, profiles, onSet
 
         {/* Nota + co-op quando concluído/jogando */}
         {current && (
-          <div className="space-y-2 border-t border-ln-border pt-2">
+          <div className="space-y-2 border-t-2 border-dashed border-ink/40 pt-2">
             {(current === 'concluido' || current === 'consumindo') && (
               <div className="flex items-center gap-2">
-                <span className="text-xs text-ln-gray">Nota</span>
+                <span className="font-hand text-base text-ink-soft">Nota</span>
                 <select
                   className="ln-input flex-1 py-1 text-sm"
                   value={myStatus?.nota ?? ''}
@@ -109,12 +109,12 @@ export default function ItemCard({ item, myStatus, othersStatus, profiles, onSet
               </div>
             )}
             {isGame && (
-              <label className="flex cursor-pointer items-center gap-2 text-xs text-ln-gray">
+              <label className="flex cursor-pointer items-center gap-2 font-hand text-base text-ink-soft">
                 <input
                   type="checkbox"
                   checked={myStatus?.coop || false}
                   onChange={(e) => onSetStatus({ coop: e.target.checked })}
-                  className="accent-ln-red"
+                  className="h-4 w-4 accent-ink"
                 />
                 Em grupo / co-op
               </label>
@@ -126,7 +126,7 @@ export default function ItemCard({ item, myStatus, othersStatus, profiles, onSet
         {hasMeta(item) && (
           <button
             onClick={() => setExpanded((v) => !v)}
-            className="mt-auto text-left text-xs text-ln-gray hover:text-white"
+            className="mt-auto text-left font-hand text-base text-ink-faint hover:text-ink"
           >
             {expanded ? '▲ menos' : '▼ detalhes'}
           </button>
@@ -147,7 +147,7 @@ function hasMeta(item) {
 function MetaDetails({ item }) {
   const m = item.meta || {}
   return (
-    <div className="space-y-1 text-xs text-ln-gray">
+    <div className="space-y-1 text-xs text-ink-soft">
       {m.plataformas?.length > 0 && <p>🕹 {m.plataformas.join(', ')}</p>}
       {m.generos?.length > 0 && <p>🏷 {m.generos.join(', ')}</p>}
       {m.episodios != null && <p>📺 {m.episodios} eps {m.tipo && `· ${m.tipo}`}</p>}

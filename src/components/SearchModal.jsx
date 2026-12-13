@@ -43,16 +43,18 @@ export default function SearchModal({ category, onClose, onAdd, existingKeys }) 
     }
   }
 
+  const doodle = { borderRadius: '15px 225px 15px 255px / 255px 15px 225px 15px' }
+
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/80 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-ink/40 p-4 backdrop-blur-[2px]"
       onClick={onClose}
     >
       <div
-        className="ln-card mt-10 flex max-h-[80vh] w-full max-w-2xl flex-col overflow-hidden shadow-ln-glow"
+        className="ln-card mt-10 flex max-h-[80vh] w-full max-w-2xl flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center gap-3 border-b border-ln-border p-4">
+        <div className="flex items-center gap-3 border-b-2 border-ink p-4">
           <span className="text-2xl">{cat.emoji}</span>
           <input
             autoFocus
@@ -67,14 +69,14 @@ export default function SearchModal({ category, onClose, onAdd, existingKeys }) 
         </div>
 
         <div className="flex-1 overflow-y-auto p-4">
-          {loading && <p className="text-center text-ln-gray">Buscando…</p>}
-          {error && <p className="text-center text-ln-red">{error}</p>}
+          {loading && <p className="text-center font-hand text-xl text-ink-soft">Buscando…</p>}
+          {error && <p className="text-center font-hand text-xl text-ink">{error}</p>}
           {!loading && !error && query && results.length === 0 && (
-            <p className="text-center text-ln-gray">Nada encontrado.</p>
+            <p className="text-center font-hand text-xl text-ink-soft">Nada encontrado.</p>
           )}
           {!query && (
-            <p className="text-center text-ln-gray">
-              Digite pra buscar {cat.label.toLowerCase()} e adicionar à lista.
+            <p className="text-center font-hand text-xl text-ink-soft">
+              Digite pra buscar {cat.label.toLowerCase()} e rabiscar na lista.
             </p>
           )}
 
@@ -87,22 +89,23 @@ export default function SearchModal({ category, onClose, onAdd, existingKeys }) 
                   key={key}
                   onClick={() => !already && handleAdd(r)}
                   disabled={already || adding === r.external_id}
-                  className="group relative overflow-hidden rounded-lg border border-ln-border bg-ln-dark text-left transition hover:border-ln-red/60 disabled:opacity-60"
+                  className="group relative overflow-hidden border-2 border-ink bg-paper text-left transition hover:-translate-y-0.5 hover:shadow-sketch-sm disabled:opacity-60"
+                  style={doodle}
                 >
-                  <div className="aspect-[2/3] w-full bg-ln-black">
+                  <div className="aspect-[2/3] w-full bg-paper-2">
                     {r.image ? (
-                      <img src={r.image} alt="" className="h-full w-full object-cover" />
+                      <img src={r.image} alt="" className="h-full w-full object-cover grayscale" />
                     ) : (
                       <div className="flex h-full w-full items-center justify-center text-4xl opacity-30">
                         {cat.emoji}
                       </div>
                     )}
                   </div>
-                  <div className="p-2">
-                    <p className="line-clamp-2 text-sm font-semibold leading-tight">{r.title}</p>
-                    {r.year && <p className="text-xs text-ln-gray">{r.year}</p>}
+                  <div className="border-t-2 border-ink p-2">
+                    <p className="line-clamp-2 font-display text-sm leading-tight">{r.title}</p>
+                    {r.year && <p className="font-hand text-base text-ink-faint">{r.year}</p>}
                   </div>
-                  <div className="absolute right-1 top-1 rounded bg-black/70 px-1.5 py-0.5 text-xs">
+                  <div className="absolute right-1 top-1 border border-ink bg-paper px-1.5 py-0.5 font-hand text-sm">
                     {already ? '✓ na lista' : adding === r.external_id ? '…' : '+ add'}
                   </div>
                 </button>

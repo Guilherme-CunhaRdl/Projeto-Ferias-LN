@@ -5,10 +5,11 @@ export const CATEGORIES = [
   { id: 'animes', label: 'Animes', emoji: '🌸' },
 ]
 
+// Os `id` são fixos (preservam dados salvos); só os rótulos mudam.
 export const STATUS = [
-  { id: 'quero', label: 'Quero', emoji: '📌', color: '#9a9a9a' },
-  { id: 'consumindo', label: 'Consumindo', emoji: '▶️', color: '#ffd400' },
-  { id: 'concluido', label: 'Concluído', emoji: '✅', color: '#3ddc84' },
+  { id: 'quero', label: 'Quero', emoji: '📌' },
+  { id: 'consumindo', label: 'Jogando', emoji: '🎮' },
+  { id: 'concluido', label: 'Zerei', emoji: '🏆' },
 ]
 
 export const statusById = Object.fromEntries(STATUS.map((s) => [s.id, s]))

@@ -4,41 +4,51 @@ export default {
   theme: {
     extend: {
       colors: {
-        'ln-black': '#000000',
-        'ln-dark': '#0a0a0a',
-        'ln-panel': '#141414',
-        'ln-border': '#2a2a2a',
-        'ln-red': '#ff1e1e',
-        'ln-red-dark': '#c40000',
-        'ln-gray': '#9a9a9a',
+        // Paleta "caderno de rabiscos" — preto no papel branco.
+        paper: '#f5f1e8', // papel off-white
+        'paper-2': '#ece6d8', // papel um tom mais escuro (faixas/cards)
+        ink: '#111111', // tinta/grafite principal
+        'ink-soft': '#444444', // tinta secundária
+        'ink-faint': '#8a8378', // texto apagado
+        line: '#1a1a1a', // bordas desenhadas
       },
       fontFamily: {
-        display: ['"Archivo Black"', 'sans-serif'],
+        // Títulos manuscritos + corpo legível.
+        display: ['"Patrick Hand"', 'cursive'],
+        hand: ['"Caveat"', 'cursive'],
         body: ['Inter', 'sans-serif'],
       },
       boxShadow: {
-        'ln-glow': '0 0 25px rgba(255, 30, 30, 0.35)',
+        // Sombra tipo marcador: deslocada e dura, sem blur.
+        sketch: '4px 4px 0 0 #111111',
+        'sketch-sm': '2px 2px 0 0 #111111',
+      },
+      borderRadius: {
+        // Cantos "tortos" (desenhados à mão).
+        doodle: '255px 15px 225px 15px / 15px 225px 15px 255px',
+        'doodle-2': '15px 225px 15px 255px / 255px 15px 225px 15px',
       },
       keyframes: {
         pop: {
-          '0%': { transform: 'scale(0.6)', opacity: '0' },
-          '70%': { transform: 'scale(1.08)' },
-          '100%': { transform: 'scale(1)', opacity: '1' },
+          '0%': { transform: 'scale(0.6) rotate(-3deg)', opacity: '0' },
+          '70%': { transform: 'scale(1.06) rotate(1deg)' },
+          '100%': { transform: 'scale(1) rotate(0)', opacity: '1' },
         },
         shake: {
-          '0%, 100%': { transform: 'translateX(0)' },
-          '20%, 60%': { transform: 'translateX(-5px)' },
-          '40%, 80%': { transform: 'translateX(5px)' },
+          '0%, 100%': { transform: 'translateX(0) rotate(0)' },
+          '20%, 60%': { transform: 'translateX(-4px) rotate(-1deg)' },
+          '40%, 80%': { transform: 'translateX(4px) rotate(1deg)' },
         },
-        'glow-pulse': {
-          '0%, 100%': { boxShadow: '0 0 8px rgba(255,30,30,0.4)' },
-          '50%': { boxShadow: '0 0 22px rgba(255,30,30,0.85)' },
+        // "Tremidinha" constante de desenho animado quadro a quadro.
+        wiggle: {
+          '0%, 100%': { transform: 'rotate(-0.6deg)' },
+          '50%': { transform: 'rotate(0.6deg)' },
         },
       },
       animation: {
         pop: 'pop 0.35s ease-out',
         shake: 'shake 0.4s ease-in-out',
-        'glow-pulse': 'glow-pulse 1.6s ease-in-out infinite',
+        wiggle: 'wiggle 0.3s ease-in-out infinite',
       },
     },
   },

@@ -9,58 +9,87 @@
     height: 100%;
   }
   body {
-    @apply bg-ln-black text-white font-body antialiased;
+    @apply bg-paper text-ink font-body antialiased;
   }
 }
 
 @layer components {
+  /* Fundo "papel de caderno": off-white com leve textura de grade + grão. */
   .ln-bg {
-    background-color: #000;
+    background-color: #f5f1e8;
     background-image:
-      radial-gradient(circle at 15% 15%, rgba(255, 30, 30, 0.12), transparent 40%),
-      radial-gradient(circle at 85% 80%, rgba(255, 255, 255, 0.05), transparent 45%);
+      linear-gradient(rgba(0, 0, 0, 0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0, 0, 0, 0.04) 1px, transparent 1px);
+    background-size: 26px 26px;
   }
 
+  /* Véu de papel usado no login (clareia o centro sem apagar os cantos). */
   .bg-radial-fade {
-    background: radial-gradient(circle at center, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0.92) 75%);
+    background: radial-gradient(circle at center, rgba(245, 241, 232, 0.9), rgba(245, 241, 232, 0.55) 75%);
   }
 
+  /* ---- Botões desenhados à mão ---- */
   .ln-btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 font-semibold transition-colors disabled:opacity-40 disabled:cursor-not-allowed;
+    @apply inline-flex items-center justify-center gap-2 border-2 border-ink px-4 py-2 font-display transition-all disabled:opacity-40 disabled:cursor-not-allowed;
+    border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
   }
-  .ln-btn-red {
-    @apply ln-btn bg-ln-red hover:bg-ln-red-dark text-white shadow-ln-glow;
+  /* Botão principal: preto, com sombra de marcador que "afunda" no hover. */
+  .ln-btn-primary {
+    @apply ln-btn bg-ink text-paper shadow-sketch hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-none;
   }
+  /* Botão secundário: papel com contorno preto. */
   .ln-btn-ghost {
-    @apply ln-btn border border-ln-border bg-ln-panel hover:border-ln-red/60 text-white;
+    @apply ln-btn bg-paper text-ink shadow-sketch-sm hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none;
   }
 
   .ln-input {
-    @apply w-full rounded-lg border border-ln-border bg-ln-dark px-3 py-2 text-white placeholder-ln-gray/60 outline-none focus:border-ln-red/70;
+    @apply w-full border-2 border-ink bg-paper px-3 py-2 text-ink placeholder-ink-faint outline-none focus:bg-paper-2;
+    border-radius: 15px 225px 15px 255px / 255px 15px 225px 15px;
   }
 
+  /* Card com cantos tortos + sombra de marcador. */
   .ln-card {
-    @apply rounded-xl border border-ln-border bg-ln-panel;
+    @apply border-2 border-ink bg-paper shadow-sketch;
+    border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+  }
+  .ln-card-2 {
+    @apply border-2 border-ink bg-paper;
+    border-radius: 15px 225px 15px 255px / 255px 15px 225px 15px;
   }
 
-  /* "Recorte" dos PNGs de fundo branco */
+  /* Sublinhado rabiscado (usado em títulos/abas ativas). */
+  .ln-underline {
+    position: relative;
+  }
+  .ln-underline::after {
+    content: '';
+    position: absolute;
+    left: -2%;
+    right: -2%;
+    bottom: -6px;
+    height: 7px;
+    background: no-repeat
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='7' viewBox='0 0 120 7'%3E%3Cpath d='M1 4c20-4 40 2 60-1s40-3 58 1' fill='none' stroke='%23111' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-size: 100% 100%;
+  }
+
+  /* As imagens novas JÁ são linha preta no branco: nada de blend aqui,
+     só um leve "recorte" multiplicando o branco contra o papel. */
   .ln-cutout {
-    mix-blend-mode: screen;
+    mix-blend-mode: multiply;
   }
 }
 
-/* Scrollbar discreta */
+/* Scrollbar discreta no tom do papel. */
 ::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
+  width: 12px;
+  height: 12px;
 }
 ::-webkit-scrollbar-track {
-  background: #0a0a0a;
+  background: #ece6d8;
 }
 ::-webkit-scrollbar-thumb {
-  background: #2a2a2a;
-  border-radius: 6px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #ff1e1e;
+  background: #111;
+  border: 3px solid #ece6d8;
+  border-radius: 8px;
 }

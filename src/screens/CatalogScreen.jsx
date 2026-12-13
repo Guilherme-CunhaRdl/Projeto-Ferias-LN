@@ -11,7 +11,7 @@ import Avatar from '../components/Avatar'
 export default function CatalogScreen({ profile, catalog, onUpdateProfile, onSignOut }) {
   const { items, statuses, profiles, loading, localMode } = catalog
   const [category, setCategory] = useState('jogos')
-  const [filter, setFilter] = useState('todos') // todos | quero | consumindo | concluido | meus
+  const [filter, setFilter] = useState('todos') // todos | meus | quero | consumindo | concluido
   const [showSearch, setShowSearch] = useState(false)
   const [showProfile, setShowProfile] = useState(false)
 
@@ -65,54 +65,58 @@ export default function CatalogScreen({ profile, catalog, onUpdateProfile, onSig
 
   async function addItem(normalized) {
     const saved = await catalog.addItem(normalized, profile.id)
-    // já marca como "quero" por padrão pra quem adicionou
     if (saved) await catalog.setStatus(saved.id, profile.id, { status: 'quero' })
   }
+
+  const doodle = { borderRadius: '255px 15px 225px 15px / 15px 225px 15px 255px' }
 
   return (
     <div className="ln-bg relative min-h-full">
       <BackgroundMascots />
 
       {/* Header */}
-      <header className="sticky top-0 z-30 border-b border-ln-border bg-ln-dark/90 backdrop-blur">
+      <header className="sticky top-0 z-30 border-b-2 border-ink bg-paper/95 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
-          <img src={assets.lnIcon} alt="LN" className="h-10 w-10 rounded-lg" />
+          <img
+            src={assets.lnIcon}
+            alt="LN"
+            className="h-10 w-10 border-2 border-ink"
+            style={doodle}
+          />
           <div className="mr-auto leading-tight">
-            <h1 className="font-display text-lg">
-              FÉRIAS <span className="text-ln-red">LN</span>
-            </h1>
-            <p className="text-xs text-ln-gray">
-              {localMode ? '💾 modo local' : '🟢 tempo real'} ·{' '}
-              {profiles.length || 1} na galera
+            <h1 className="font-display text-2xl">FÉRIAS LN</h1>
+            <p className="font-hand text-base text-ink-soft">
+              {localMode ? '📓 modo local' : '🟢 tempo real'} · {profiles.length || 1} na galera
             </p>
           </div>
 
-          <button onClick={() => setShowSearch(true)} className="ln-btn-red text-sm">
+          <button onClick={() => setShowSearch(true)} className="ln-btn-primary text-sm">
             + Adicionar
           </button>
           <button
             onClick={() => setShowProfile(true)}
-            className="flex items-center gap-2 rounded-full border border-ln-border py-1 pl-1 pr-3 hover:border-ln-red/60"
+            className="flex items-center gap-2 border-2 border-ink bg-paper py-1 pl-1 pr-3 shadow-sketch-sm transition hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none"
+            style={doodle}
           >
             <Avatar profile={profile} size={30} ring={false} />
-            <span className="hidden text-sm font-semibold sm:inline">{profile.display_name}</span>
+            <span className="hidden font-display text-base sm:inline">{profile.display_name}</span>
           </button>
         </div>
 
         {/* Abas */}
-        <div className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4 pb-2">
+        <div className="mx-auto flex max-w-6xl gap-2 overflow-x-auto px-4 pb-3">
           {CATEGORIES.map((c) => (
             <button
               key={c.id}
               onClick={() => setCategory(c.id)}
-              className={`shrink-0 rounded-full px-4 py-1.5 text-sm font-semibold transition ${
+              className={`shrink-0 border-2 border-ink px-4 py-1.5 font-display text-base transition ${
                 category === c.id
-                  ? 'bg-ln-red text-white shadow-ln-glow'
-                  : 'border border-ln-border text-ln-gray hover:border-ln-red/50'
+                  ? 'bg-ink text-paper shadow-sketch-sm'
+                  : 'bg-paper text-ink-soft hover:bg-paper-2'
               }`}
+              style={doodle}
             >
-              {c.emoji} {c.label}{' '}
-              <span className="opacity-60">{counts[c.id] || 0}</span>
+              {c.emoji} {c.label} <span className="opacity-60">{counts[c.id] || 0}</span>
             </button>
           ))}
         </div>
@@ -120,7 +124,7 @@ export default function CatalogScreen({ profile, catalog, onUpdateProfile, onSig
 
       <main className="mx-auto max-w-6xl px-4 py-5">
         {/* Filtros */}
-        <div className="mb-4 flex flex-wrap gap-1">
+        <div className="mb-4 flex flex-wrap gap-2">
           {[
             { id: 'todos', label: 'Todos' },
             { id: 'meus', label: '⭐ Meus' },
@@ -129,10 +133,8 @@ export default function CatalogScreen({ profile, catalog, onUpdateProfile, onSig
             <button
               key={f.id}
               onClick={() => setFilter(f.id)}
-              className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
-                filter === f.id
-                  ? 'bg-white text-black'
-                  : 'border border-ln-border text-ln-gray hover:border-ln-red/50'
+              className={`border-2 border-ink px-3 py-1 font-hand text-base transition ${
+                filter === f.id ? 'bg-ink text-paper' : 'bg-paper text-ink-soft hover:bg-paper-2'
               }`}
             >
               {f.label}
@@ -141,20 +143,20 @@ export default function CatalogScreen({ profile, catalog, onUpdateProfile, onSig
         </div>
 
         {loading ? (
-          <p className="py-20 text-center text-ln-gray">Carregando a lista…</p>
+          <p className="py-20 text-center font-hand text-2xl text-ink-soft">Carregando a lista…</p>
         ) : visibleItems.length === 0 ? (
           <div className="py-20 text-center">
             <p className="mb-2 text-5xl opacity-30">
               {CATEGORIES.find((c) => c.id === category)?.emoji}
             </p>
-            <p className="text-ln-gray">
+            <p className="font-hand text-2xl text-ink-soft">
               {filter === 'todos'
                 ? 'Lista vazia. Clica em "+ Adicionar" pra buscar.'
                 : 'Nada aqui com esse filtro.'}
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
             {visibleItems.map((item) => (
               <ItemCard
                 key={item.id}
