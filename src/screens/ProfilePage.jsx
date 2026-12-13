@@ -63,13 +63,20 @@ export default function ProfilePage({ profile, items, statuses, comments, isMe, 
       <div className="relative z-10">
         {/* CAMADA 1 — banner do topo (emoldura o avatar) */}
         <div className="relative">
-          <div className="h-40 w-full overflow-hidden sm:h-52" style={{ backgroundColor: 'color-mix(in srgb, var(--panel) 60%, transparent)' }}>
+          <div className="relative h-44 w-full overflow-hidden sm:h-56">
             {bannerImg ? (
               <img src={bannerImg} alt="" className="h-full w-full object-cover" />
             ) : (
               <div className="h-full w-full" style={{ background: 'linear-gradient(120deg, var(--accent), transparent)' }} />
             )}
-            <div className="absolute inset-0" style={{ background: 'linear-gradient(to top, var(--bg), transparent 70%)' }} />
+            {/* Fade suave: do topo transparente até derreter no fundo da página embaixo. */}
+            <div
+              className="absolute inset-0"
+              style={{
+                background:
+                  'linear-gradient(to bottom, transparent 0%, transparent 35%, color-mix(in srgb, var(--bg) 45%, transparent) 70%, color-mix(in srgb, var(--bg) 85%, transparent) 90%, var(--bg) 100%)',
+              }}
+            />
           </div>
 
           <div className="absolute left-0 right-0 top-0 flex items-center justify-between p-4">

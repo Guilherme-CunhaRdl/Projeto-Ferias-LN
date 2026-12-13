@@ -44,7 +44,13 @@ export default function ProfileSummary({ profile, items, statuses, comments, isM
             ) : (
               <div className="h-full w-full" style={{ background: 'linear-gradient(120deg, var(--accent), var(--panel))' }} />
             )}
-            <div className="absolute inset-0" style={{ background: 'linear-gradient(to top, var(--bg) 8%, transparent 70%)' }} />
+            <div
+              className="absolute inset-0"
+              style={{
+                background:
+                  'linear-gradient(to bottom, transparent 0%, transparent 30%, color-mix(in srgb, var(--bg) 50%, transparent) 70%, var(--bg) 100%)',
+              }}
+            />
           </div>
           <button
             onClick={onClose}
