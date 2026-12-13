@@ -1,0 +1,66 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    @apply bg-ln-black text-white font-body antialiased;
+  }
+}
+
+@layer components {
+  .ln-bg {
+    background-color: #000;
+    background-image:
+      radial-gradient(circle at 15% 15%, rgba(255, 30, 30, 0.12), transparent 40%),
+      radial-gradient(circle at 85% 80%, rgba(255, 255, 255, 0.05), transparent 45%);
+  }
+
+  .bg-radial-fade {
+    background: radial-gradient(circle at center, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0.92) 75%);
+  }
+
+  .ln-btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 font-semibold transition-colors disabled:opacity-40 disabled:cursor-not-allowed;
+  }
+  .ln-btn-red {
+    @apply ln-btn bg-ln-red hover:bg-ln-red-dark text-white shadow-ln-glow;
+  }
+  .ln-btn-ghost {
+    @apply ln-btn border border-ln-border bg-ln-panel hover:border-ln-red/60 text-white;
+  }
+
+  .ln-input {
+    @apply w-full rounded-lg border border-ln-border bg-ln-dark px-3 py-2 text-white placeholder-ln-gray/60 outline-none focus:border-ln-red/70;
+  }
+
+  .ln-card {
+    @apply rounded-xl border border-ln-border bg-ln-panel;
+  }
+
+  /* "Recorte" dos PNGs de fundo branco */
+  .ln-cutout {
+    mix-blend-mode: screen;
+  }
+}
+
+/* Scrollbar discreta */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: #0a0a0a;
+}
+::-webkit-scrollbar-thumb {
+  background: #2a2a2a;
+  border-radius: 6px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #ff1e1e;
+}
