@@ -6,7 +6,7 @@ import JoinScreen from './screens/JoinScreen'
 import CatalogScreen from './screens/CatalogScreen'
 
 export default function App() {
-  const { profile, loading, createProfile, updateProfile, signOut } = useProfile()
+  const { profile, loading, createProfile, selectProfile, updateProfile, signOut } = useProfile()
   const catalog = useCatalog()
 
   // Aplica o MEU tema no site inteiro (ou o padrão no login).
@@ -26,7 +26,15 @@ export default function App() {
   }
 
   if (!profile) {
-    return <JoinScreen onCreate={createProfile} loading={loading} />
+    return (
+      <JoinScreen
+        onCreate={createProfile}
+        onSelect={selectProfile}
+        existingProfiles={catalog.profiles}
+        catalogLoading={catalog.loading}
+        loading={loading}
+      />
+    )
   }
 
   return (

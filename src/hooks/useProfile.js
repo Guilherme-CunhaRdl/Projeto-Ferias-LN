@@ -62,6 +62,22 @@ export function useProfile() {
     }
   }, [])
 
+  // Entra num perfil JÁ EXISTENTE (Opção A: escolher da lista) — sem criar outro.
+  const selectProfile = useCallback(async (existing) => {
+    if (!existing) return null
+    // Busca a versão mais fresca no servidor, se possível.
+    if (supabaseReady) {
+      const { data } = await supabase.from('profiles').select('*').eq('id', existing.id).maybeSingle()
+      const chosen = data || existing
+      setProfile(chosen)
+      saveLocal(chosen)
+      return chosen
+    }
+    setProfile(existing)
+    saveLocal(existing)
+    return existing
+  }, [])
+
   const updateProfile = useCallback(
     async (patch) => {
       if (!profile) return
@@ -81,5 +97,5 @@ export function useProfile() {
     saveLocal(null)
   }, [])
 
-  return { profile, loading, createProfile, updateProfile, signOut }
+  return { profile, loading, createProfile, selectProfile, updateProfile, signOut }
 }
