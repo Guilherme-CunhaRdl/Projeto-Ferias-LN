@@ -146,7 +146,7 @@ export default function DetailsModal({
                   style={
                     current === s.id
                       ? { backgroundColor: s.color, color: '#fff' }
-                      : { background: '#f7f4ec' }
+                      : { background: 'var(--panel)' }
                   }
                 >
                   {s.emoji} {s.label}
@@ -267,7 +267,7 @@ function MetaGrid({ category, details }) {
     <div className="grid gap-1 rounded-xl bg-paper-2 p-3 text-sm">
       {rows.map(([k, v]) => (
         <div key={k} className="flex gap-2">
-          <span className="w-28 shrink-0 font-bold text-ink">{k}</span>
+          <span className="w-28 shrink-0 font-bold text-text">{k}</span>
           <span className="text-ink-soft">{v}</span>
         </div>
       ))}

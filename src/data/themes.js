@@ -25,19 +25,42 @@ export function resolveTheme(theme) {
   }
 }
 
-// Converte um tema em CSS custom properties pra aplicar num container.
-export function themeVars(theme) {
+// Deriva o conjunto completo de variáveis a partir de um tema.
+function deriveVars(theme) {
   const t = resolveTheme(theme)
   return {
     '--bg': t.bg,
     '--panel': t.panel,
+    '--panel-2': mix(t.panel, t.text, 0.08),
     '--accent': t.accent,
+    '--accent-contrast': readable(t.accent),
     '--text': t.text,
-    '--muted': mix(t.text, t.bg, 0.45),
-    '--border': mix(t.text, t.bg, 0.72),
-    backgroundColor: t.bg,
-    color: t.text,
+    '--muted': mix(t.text, t.bg, 0.4),
+    '--faint': mix(t.text, t.bg, 0.6),
+    '--border': mix(t.text, t.bg, 0.78),
   }
+}
+
+// Converte um tema em CSS custom properties pra aplicar num container (inline).
+export function themeVars(theme) {
+  const t = resolveTheme(theme)
+  return { ...deriveVars(theme), backgroundColor: t.bg, color: t.text }
+}
+
+// Aplica o tema no documento inteiro (site global). Chamar quando o MEU
+// tema muda. As classes base em index.css leem estas variáveis.
+export function applyThemeToRoot(theme) {
+  const vars = deriveVars(theme)
+  const root = document.documentElement
+  for (const [k, v] of Object.entries(vars)) root.style.setProperty(k, v)
+}
+
+// Escolhe preto ou branco pra contrastar com uma cor (texto sobre o accent).
+function readable(hex) {
+  const c = hexToRgb(hex)
+  if (!c) return '#ffffff'
+  const lum = (0.299 * c.r + 0.587 * c.g + 0.114 * c.b) / 255
+  return lum > 0.6 ? '#141210' : '#ffffff'
 }
 
 // Mistura duas cores hex (ratio 0 = a, 1 = b).

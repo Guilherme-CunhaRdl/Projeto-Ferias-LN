@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { assets, avatarPresets, corPresets } from '../data/assets'
 import { CornerCrew, BackgroundMascots } from '../components/Decor'
 import { uploadAvatar } from '../lib/upload'
+import { DEFAULT_THEME } from '../data/themes'
 
 // Tela inicial: cria o perfil (nome, avatar, cor, bio) e entra no app.
 export default function JoinScreen({ onCreate, loading }) {
@@ -34,7 +35,15 @@ export default function JoinScreen({ onCreate, loading }) {
     }
     setError('')
     try {
-      await onCreate({ display_name: name.trim(), avatar_url: avatarUrl, cor, bio: bio.trim() })
+      // A cor escolhida vira o accent do tema (sobre o tema Papel). Dá pra
+      // trocar o tema inteiro depois no editor de perfil.
+      await onCreate({
+        display_name: name.trim(),
+        avatar_url: avatarUrl,
+        cor,
+        bio: bio.trim(),
+        theme: { bg: DEFAULT_THEME.bg, panel: DEFAULT_THEME.panel, text: DEFAULT_THEME.text, accent: cor },
+      })
     } catch (err) {
       setError(err.message)
     }

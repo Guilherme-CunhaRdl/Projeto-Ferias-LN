@@ -4,24 +4,26 @@ export default {
   theme: {
     extend: {
       colors: {
-        // Base "papel" preto & branco…
-        paper: '#f7f4ec',
-        'paper-2': '#efe9dc',
-        'paper-3': '#e6dfcf',
-        ink: '#141210',
-        'ink-soft': '#4a443d',
-        'ink-faint': '#8a8276',
-        line: '#1a1a1a',
-        // …com acentos de cor pra dar vida (usados com parcimônia).
-        accent: '#e8482b', // laranja-avermelhado (destaque principal)
-        'accent-dark': '#c4371d',
-        jogos: '#7c4dff', // roxo
-        filmes: '#2bb3e8', // azul
-        series: '#18b566', // verde
-        animes: '#ff5c8a', // rosa
-        quero: '#f0a500', // amarelo-mostarda
-        jogando: '#2bb3e8', // azul
-        zerei: '#18b566', // verde
+        // Cores de SUPERFÍCIE seguem o tema global (CSS vars em index.css).
+        // Assim border-ink/bg-paper/text-ink etc. mudam com o tema do usuário.
+        paper: 'var(--bg)',
+        'paper-2': 'var(--panel-2)',
+        'paper-3': 'var(--panel-2)',
+        panel: 'var(--panel)',
+        ink: 'var(--border)',
+        'ink-soft': 'var(--muted)',
+        'ink-faint': 'var(--faint)',
+        text: 'var(--text)',
+        line: 'var(--border)',
+        accent: 'var(--accent)',
+        // Cores FIXAS de categoria/status (identidade, não mudam com o tema).
+        jogos: '#7c4dff',
+        filmes: '#2bb3e8',
+        series: '#18b566',
+        animes: '#ff5c8a',
+        quero: '#f0a500',
+        jogando: '#2bb3e8',
+        zerei: '#18b566',
       },
       fontFamily: {
         // Fonte principal com personalidade porém legível + uma display pesada.

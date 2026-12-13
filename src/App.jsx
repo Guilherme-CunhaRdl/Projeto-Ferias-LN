@@ -1,12 +1,18 @@
 import { useEffect } from 'react'
 import { useProfile } from './hooks/useProfile'
 import { useCatalog } from './hooks/useCatalog'
+import { applyThemeToRoot, DEFAULT_THEME } from './data/themes'
 import JoinScreen from './screens/JoinScreen'
 import CatalogScreen from './screens/CatalogScreen'
 
 export default function App() {
   const { profile, loading, createProfile, updateProfile, signOut } = useProfile()
   const catalog = useCatalog()
+
+  // Aplica o MEU tema no site inteiro (ou o padrão no login).
+  useEffect(() => {
+    applyThemeToRoot(profile?.theme || DEFAULT_THEME)
+  }, [profile?.theme])
 
   // No modo local, mantém a lista de perfis em sincronia com o perfil ativo.
   useEffect(() => {

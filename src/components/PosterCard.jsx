@@ -37,7 +37,7 @@ export default function PosterCard({ item, already, adding, onOpen, onAdd }) {
         }}
         disabled={already || adding}
         className="absolute right-2 top-2 rounded-lg border-2 border-ink px-2 py-0.5 text-sm font-bold shadow-sketch-sm transition"
-        style={already ? { background: '#18b566', color: '#fff' } : { background: '#f7f4ec' }}
+        style={already ? { background: '#18b566', color: '#fff' } : { background: 'var(--panel)' }}
         title={already ? 'Já está na lista' : 'Adicionar à lista'}
       >
         {already ? '✓' : adding ? '…' : '+'}

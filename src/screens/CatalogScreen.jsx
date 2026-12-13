@@ -46,20 +46,30 @@ export default function CatalogScreen({ profile, catalog, onUpdateProfile, onSig
     return map
   }, [items])
 
-  const existingKeys = useMemo(() => new Set(Object.keys(savedByKey)), [savedByKey])
+  // Chaves dos itens que EU já tenho na lista (Opção A: "já adicionei").
+  const myKeys = useMemo(() => {
+    const set = new Set()
+    for (const i of items) {
+      if (myStatusByItem[i.id]) set.add(`${i.category}:${i.source}:${i.external_id}`)
+    }
+    return set
+  }, [items, myStatusByItem])
 
+  // Opção A: "Minha Lista" mostra só o que EU marquei (tenho status).
   const visibleItems = useMemo(() => {
-    let list = items.filter((i) => i.category === category)
-    if (filter === 'meus') list = list.filter((i) => myStatusByItem[i.id])
-    else if (filter !== 'todos') list = list.filter((i) => myStatusByItem[i.id]?.status === filter)
+    let list = items.filter((i) => i.category === category && myStatusByItem[i.id])
+    if (filter !== 'todos' && filter !== 'meus')
+      list = list.filter((i) => myStatusByItem[i.id]?.status === filter)
     return list
   }, [items, category, filter, myStatusByItem])
 
+  // Contadores por categoria = só os MEUS itens.
   const counts = useMemo(() => {
     const c = {}
-    for (const cat of CATEGORIES) c[cat.id] = items.filter((i) => i.category === cat.id).length
+    for (const cat of CATEGORIES)
+      c[cat.id] = items.filter((i) => i.category === cat.id && myStatusByItem[i.id]).length
     return c
-  }, [items])
+  }, [items, myStatusByItem])
 
   // Itens que EU tenho status (pro seletor de favorito no editor).
   const myItems = useMemo(
@@ -119,7 +129,10 @@ export default function CatalogScreen({ profile, catalog, onUpdateProfile, onSig
       <BackgroundMascots />
 
       {/* Header */}
-      <header className="sticky top-0 z-30 border-b-2 border-ink bg-paper/95 backdrop-blur">
+      <header
+        className="sticky top-0 z-30 border-b-2 border-ink backdrop-blur"
+        style={{ backgroundColor: 'color-mix(in srgb, var(--bg) 92%, transparent)' }}
+      >
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
           <img src={assets.lnIcon} alt="LN" className="h-10 w-10 rounded-xl border-2 border-ink" />
           <div className="mr-auto leading-tight">
@@ -145,7 +158,7 @@ export default function CatalogScreen({ profile, catalog, onUpdateProfile, onSig
               key={v.id}
               onClick={() => setView(v.id)}
               className={`-mb-0.5 shrink-0 border-b-4 px-3 py-2 font-display text-lg font-semibold transition ${
-                view === v.id ? 'border-accent text-ink' : 'border-transparent text-ink-faint hover:text-ink'
+                view === v.id ? 'border-accent text-text' : 'border-transparent text-ink-faint hover:text-text'
               }`}
             >
               {v.label}
@@ -162,7 +175,7 @@ export default function CatalogScreen({ profile, catalog, onUpdateProfile, onSig
                 onClick={() => setCategory(c.id)}
                 className="shrink-0 rounded-xl border-2 border-ink px-4 py-1.5 font-display font-semibold transition"
                 style={
-                  category === c.id ? { backgroundColor: c.color, color: '#fff' } : { background: '#f7f4ec' }
+                  category === c.id ? { backgroundColor: c.color, color: '#fff' } : { background: 'var(--panel)' }
                 }
               >
                 {c.emoji} {c.label}
@@ -191,7 +204,7 @@ export default function CatalogScreen({ profile, catalog, onUpdateProfile, onSig
         {view === 'explorar' && (
           <ExploreScreen
             category={category}
-            existingKeys={existingKeys}
+            existingKeys={myKeys}
             adding={adding}
             onOpen={setDetailItem}
             onAdd={(item) => addNormalized(item, 'quero')}
@@ -200,17 +213,17 @@ export default function CatalogScreen({ profile, catalog, onUpdateProfile, onSig
 
         {view === 'lista' && (
           <>
-            <div className="mb-4 flex flex-wrap gap-2">
+            <div className="mb-4 flex flex-wrap items-center gap-2">
+              <span className="mr-1 font-display font-semibold text-ink-soft">Minha lista:</span>
               {[
-                { id: 'todos', label: 'Todos', color: '#141210' },
-                { id: 'meus', label: '⭐ Meus', color: '#e8482b' },
+                { id: 'todos', label: 'Tudo', color: 'var(--accent)' },
                 ...STATUS.map((s) => ({ id: s.id, label: `${s.emoji} ${s.label}`, color: s.color })),
               ].map((f) => (
                 <button
                   key={f.id}
                   onClick={() => setFilter(f.id)}
                   className="rounded-full border-2 border-ink px-3 py-1 text-sm font-semibold transition"
-                  style={filter === f.id ? { backgroundColor: f.color, color: '#fff' } : { background: '#f7f4ec' }}
+                  style={filter === f.id ? { backgroundColor: f.color, color: '#fff' } : { background: 'var(--panel)' }}
                 >
                   {f.label}
                 </button>
@@ -223,7 +236,9 @@ export default function CatalogScreen({ profile, catalog, onUpdateProfile, onSig
               <div className="py-16 text-center">
                 <p className="mb-3 text-5xl opacity-30">{activeCat?.emoji}</p>
                 <p className="mb-4 font-display text-xl text-ink-faint">
-                  {filter === 'todos' ? 'Nada aqui ainda.' : 'Nada com esse filtro.'}
+                  {filter === 'todos'
+                    ? 'Tua lista tá vazia aqui. Vai no Explorar e adiciona!'
+                    : 'Nada com esse filtro.'}
                 </p>
                 <button onClick={() => setView('explorar')} className="ln-btn-primary">
                   🧭 Explorar {activeCat?.label.toLowerCase()}
@@ -242,7 +257,10 @@ export default function CatalogScreen({ profile, catalog, onUpdateProfile, onSig
                     onSetStatus={(patch) => catalog.setStatus(item.id, profile.id, patch)}
                     onClear={() => catalog.clearStatus(item.id, profile.id)}
                     onRemove={() => {
-                      if (confirm(`Remover "${item.title}" da lista de todos?`)) catalog.removeItem(item.id)
+                      // Opção A: remover tira da MINHA lista (limpa meu status),
+                      // sem apagar o item pros outros.
+                      if (confirm(`Tirar "${item.title}" da tua lista?`))
+                        catalog.clearStatus(item.id, profile.id)
                     }}
                   />
                 ))}

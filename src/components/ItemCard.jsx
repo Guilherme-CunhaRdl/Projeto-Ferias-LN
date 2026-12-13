@@ -106,7 +106,7 @@ export default function ItemCard({
               style={
                 current === s.id
                   ? { backgroundColor: s.color, color: '#fff' }
-                  : { background: '#f7f4ec' }
+                  : { background: 'var(--panel)' }
               }
               title={s.label}
             >
