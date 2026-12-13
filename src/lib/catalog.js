@@ -60,7 +60,8 @@ function normSeries(s) {
     meta: { sinopse: s.overview || '', nota_tmdb: s.vote_average ? Number(s.vote_average.toFixed(1)) : null },
   }
 }
-function normAnime(a) {
+// Jikan (MyAnimeList) — fallback.
+function normAnimeJikan(a) {
   return {
     source: 'jikan',
     external_id: String(a.mal_id),
@@ -75,6 +76,46 @@ function normAnime(a) {
       nota_mal: a.score ?? null,
       generos: (a.genres || []).map((g) => g.name).slice(0, 3),
     },
+  }
+}
+
+// AniList — fonte primária de animes.
+function normAnimeAnilist(m) {
+  const score = m.averageScore != null ? Number((m.averageScore / 10).toFixed(1)) : null
+  return {
+    source: 'anilist',
+    external_id: String(m.id),
+    category: 'animes',
+    title: m.title?.english || m.title?.romaji || m.title?.native || 'Sem título',
+    year: m.seasonYear ? String(m.seasonYear) : '',
+    image: m.coverImage?.large || null,
+    meta: {
+      sinopse: stripHtml(m.description || ''),
+      episodios: m.episodes ?? null,
+      tipo: m.format || '',
+      nota_mal: score,
+      generos: (m.genres || []).slice(0, 3),
+    },
+  }
+}
+
+const ANILIST_URL = 'https://graphql.anilist.co'
+async function anilistQuery(query, variables, timeout = 12000) {
+  const ctrl = new AbortController()
+  const t = setTimeout(() => ctrl.abort(), timeout)
+  try {
+    const res = await fetch(ANILIST_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ query, variables }),
+      signal: ctrl.signal,
+    })
+    if (!res.ok) throw new Error(`AniList (${res.status})`)
+    const json = await res.json()
+    if (json.errors) throw new Error(json.errors[0]?.message || 'Erro no AniList')
+    return json.data
+  } finally {
+    clearTimeout(t)
   }
 }
 
@@ -93,9 +134,18 @@ export async function searchSeries(query) {
   const url = `https://api.themoviedb.org/3/search/tv?api_key=${TMDB_KEY}&language=pt-BR&query=${encodeURIComponent(query)}`
   return (await getJson(url)).results?.map(normSeries) || []
 }
+const ANILIST_LIST_FIELDS = `id title{romaji english native} seasonYear averageScore episodes format coverImage{large} genres description(asHtml:false)`
+
 export async function searchAnime(query) {
-  const url = `https://api.jikan.moe/v4/anime?q=${encodeURIComponent(query)}&limit=12&sfw`
-  return (await getJson(url)).data?.map(normAnime) || []
+  try {
+    const q = `query($search:String){Page(page:1,perPage:18){media(type:ANIME,search:$search,sort:SEARCH_MATCH,isAdult:false){${ANILIST_LIST_FIELDS}}}}`
+    const data = await anilistQuery(q, { search: query })
+    return data.Page.media.map(normAnimeAnilist)
+  } catch {
+    // Fallback Jikan
+    const url = `https://api.jikan.moe/v4/anime?q=${encodeURIComponent(query)}&limit=12&sfw`
+    return (await getJson(url)).data?.map(normAnimeJikan) || []
+  }
 }
 export const searchByCategory = { jogos: searchGames, filmes: searchMovies, series: searchSeries, animes: searchAnime }
 
@@ -119,12 +169,19 @@ export async function exploreSeries({ genre = '', sort = 'popularity.desc', page
   if (genre) url += `&with_genres=${genre}`
   return (await getJson(url)).results?.map(normSeries) || []
 }
-export async function exploreAnime({ genre = '', sort = 'bypopularity', page = 1 } = {}) {
-  // Jikan: top/anime aceita filter (airing|upcoming|bypopularity|favorite) e genres (id).
-  let url = `https://api.jikan.moe/v4/top/anime?limit=24&page=${page}&filter=${sort}`
-  if (genre) url = `https://api.jikan.moe/v4/anime?order_by=members&sort=desc&limit=24&page=${page}&genres=${genre}&sfw`
-  const data = await getJson(url)
-  return data.data?.map(normAnime) || []
+// sort aqui é um MediaSort da AniList (ex.: POPULARITY_DESC). genre é nome (ex.: Action).
+export async function exploreAnime({ genre = '', sort = 'POPULARITY_DESC', page = 1 } = {}) {
+  try {
+    const q = `query($page:Int,$sort:[MediaSort],$genre:String){Page(page:$page,perPage:24){media(type:ANIME,sort:$sort,genre:$genre,isAdult:false){${ANILIST_LIST_FIELDS}}}}`
+    const data = await anilistQuery(q, { page, sort: [sort], genre: genre || undefined })
+    return data.Page.media.map(normAnimeAnilist)
+  } catch {
+    // Fallback Jikan (usa IDs numéricos; ignora o genre por nome)
+    const filter = sort === 'SCORE_DESC' ? 'favorite' : 'bypopularity'
+    const url = `https://api.jikan.moe/v4/top/anime?limit=24&page=${page}&filter=${filter}`
+    const data = await getJson(url)
+    return data.data?.map(normAnimeJikan) || []
+  }
 }
 export const exploreByCategory = { jogos: exploreGames, filmes: exploreMovies, series: exploreSeries, animes: exploreAnime }
 
@@ -170,18 +227,33 @@ export async function detailsSeries(id) {
     imagemGrande: s.backdrop_path ? TMDB_IMG_BIG + s.backdrop_path : null,
   }
 }
-export async function detailsAnime(id) {
-  const a = (await getJson(`https://api.jikan.moe/v4/anime/${id}/full`)).data
+// `source` decide a API: 'anilist' (padrão novo) ou 'jikan' (itens antigos).
+export async function detailsAnime(id, source = 'anilist') {
+  if (source === 'jikan') {
+    const a = (await getJson(`https://api.jikan.moe/v4/anime/${id}/full`)).data
+    return {
+      descricao: a.synopsis || '',
+      generos: (a.genres || []).map((g) => g.name),
+      episodios: a.episodes ?? null,
+      tipo: a.type || '',
+      lancamento: a.aired?.string || '',
+      nota_mal: a.score ?? null,
+      estudios: (a.studios || []).map((s) => s.name),
+      imagemGrande: a.images?.jpg?.large_image_url || null,
+    }
+  }
+  const q = `query($id:Int){Media(id:$id,type:ANIME){description(asHtml:false) genres episodes format
+    startDate{year} averageScore studios(isMain:true){nodes{name}} bannerImage coverImage{large}}}`
+  const m = (await anilistQuery(q, { id: Number(id) })).Media
   return {
-    descricao: a.synopsis || '',
-    generos: (a.genres || []).map((g) => g.name),
-    episodios: a.episodes ?? null,
-    tipo: a.type || '',
-    status: a.status || '',
-    lancamento: a.aired?.string || '',
-    nota_mal: a.score ?? null,
-    estudios: (a.studios || []).map((s) => s.name),
-    imagemGrande: a.images?.jpg?.large_image_url || null,
+    descricao: stripHtml(m.description || ''),
+    generos: m.genres || [],
+    episodios: m.episodes ?? null,
+    tipo: m.format || '',
+    lancamento: m.startDate?.year ? String(m.startDate.year) : '',
+    nota_mal: m.averageScore != null ? Number((m.averageScore / 10).toFixed(1)) : null,
+    estudios: (m.studios?.nodes || []).map((s) => s.name),
+    imagemGrande: m.bannerImage || m.coverImage?.large || null,
   }
 }
 export const detailsByCategory = { jogos: detailsGame, filmes: detailsMovie, series: detailsSeries, animes: detailsAnime }

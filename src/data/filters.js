@@ -39,18 +39,18 @@ export const GENRES = {
     { value: '9648', label: 'Mistério' },
     { value: '10767', label: 'Talk Show' },
   ],
-  // Jikan usa IDs numéricos do MyAnimeList.
+  // AniList filtra por NOME do gênero (em inglês).
   animes: [
-    { value: '1', label: 'Ação' },
-    { value: '2', label: 'Aventura' },
-    { value: '4', label: 'Comédia' },
-    { value: '8', label: 'Drama' },
-    { value: '10', label: 'Fantasia' },
-    { value: '14', label: 'Terror' },
-    { value: '7', label: 'Mistério' },
-    { value: '22', label: 'Romance' },
-    { value: '24', label: 'Ficção científica' },
-    { value: '30', label: 'Esporte' },
+    { value: 'Action', label: 'Ação' },
+    { value: 'Adventure', label: 'Aventura' },
+    { value: 'Comedy', label: 'Comédia' },
+    { value: 'Drama', label: 'Drama' },
+    { value: 'Fantasy', label: 'Fantasia' },
+    { value: 'Horror', label: 'Terror' },
+    { value: 'Mystery', label: 'Mistério' },
+    { value: 'Romance', label: 'Romance' },
+    { value: 'Sci-Fi', label: 'Ficção científica' },
+    { value: 'Sports', label: 'Esporte' },
   ],
 }
 
@@ -84,10 +84,11 @@ export const SORTS = {
     { value: 'vote_average.desc', label: 'Melhor avaliados' },
     { value: 'first_air_date.desc', label: 'Mais recentes' },
   ],
+  // AniList MediaSort.
   animes: [
-    { value: 'bypopularity', label: 'Mais populares' },
-    { value: 'favorite', label: 'Favoritos' },
-    { value: 'airing', label: 'Em exibição' },
-    { value: 'upcoming', label: 'Em breve' },
+    { value: 'POPULARITY_DESC', label: 'Mais populares' },
+    { value: 'SCORE_DESC', label: 'Melhor avaliados' },
+    { value: 'TRENDING_DESC', label: 'Em alta' },
+    { value: 'START_DATE_DESC', label: 'Mais recentes' },
   ],
 }

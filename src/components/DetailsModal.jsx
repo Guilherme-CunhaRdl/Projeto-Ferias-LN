@@ -18,7 +18,7 @@ export default function DetailsModal({ item, myStatus, onClose, onSetStatus, onA
     let active = true
     setLoading(true)
     setError('')
-    detailsByCategory[item.category](item.external_id)
+    detailsByCategory[item.category](item.external_id, item.source)
       .then((d) => active && setDetails(d))
       .catch((e) => active && setError(e.message))
       .finally(() => active && setLoading(false))
