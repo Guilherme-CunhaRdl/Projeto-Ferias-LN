@@ -13,10 +13,8 @@ export default function ProfileSummary({ profile, items, statuses, comments, isM
     () => computeProfileStats(profile.id, { statuses, comments, items }),
     [profile.id, statuses, comments, items],
   )
-  const itemById = Object.fromEntries(items.map((i) => [i.id, i]))
-  const featured = profile.featured_item_id ? itemById[profile.featured_item_id] : null
-  const heroImg =
-    profile.profile_bg || featured?.meta?.imagemGrande || featured?.image || profile.banner_url || null
+  // No resumo, o hero é o BANNER (não o fundo da página, que é só na página completa).
+  const heroImg = profile.banner_url || null
 
   const topBadges = useMemo(
     () =>
