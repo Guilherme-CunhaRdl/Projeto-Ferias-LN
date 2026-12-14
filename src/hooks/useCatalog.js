@@ -6,6 +6,7 @@ const LS_STATUS = 'ferias-ln-status'
 const LS_PROFILES = 'ferias-ln-profiles'
 const LS_COMMENTS = 'ferias-ln-comments'
 const LS_ACTIVITIES = 'ferias-ln-activities'
+const LS_MESSAGES = 'ferias-ln-messages'
 
 function load(key) {
   try {
@@ -26,9 +27,10 @@ export function useCatalog() {
   const [profiles, setProfiles] = useState(() => (supabaseReady ? [] : load(LS_PROFILES)))
   const [comments, setComments] = useState(() => (supabaseReady ? [] : load(LS_COMMENTS)))
   const [activities, setActivities] = useState(() => (supabaseReady ? [] : load(LS_ACTIVITIES)))
+  const [messages, setMessages] = useState(() => (supabaseReady ? [] : load(LS_MESSAGES)))
   const [loading, setLoading] = useState(supabaseReady)
   const localMode = !supabaseReady
-  const persisted = useRef({ items, statuses, profiles, comments, activities })
+  const persisted = useRef({ items, statuses, profiles, comments, activities, messages })
 
   // Persistência local (modo offline)
   useEffect(() => {
@@ -51,6 +53,10 @@ export function useCatalog() {
     if (localMode) save(LS_ACTIVITIES, activities)
     persisted.current.activities = activities
   }, [activities, localMode])
+  useEffect(() => {
+    if (localMode) save(LS_MESSAGES, messages)
+    persisted.current.messages = messages
+  }, [messages, localMode])
 
   // Carga inicial + Realtime (modo Supabase)
   useEffect(() => {
@@ -59,12 +65,13 @@ export function useCatalog() {
 
     async function initialLoad() {
       setLoading(true)
-      const [it, st, pr, cm, ac] = await Promise.all([
+      const [it, st, pr, cm, ac, ms] = await Promise.all([
         supabase.from('items').select('*').order('created_at', { ascending: false }),
         supabase.from('item_status').select('*'),
         supabase.from('profiles').select('*'),
         supabase.from('comments').select('*').order('created_at', { ascending: true }),
         supabase.from('activities').select('*').order('created_at', { ascending: false }).limit(100),
+        supabase.from('messages').select('*').order('created_at', { ascending: true }).limit(300),
       ])
       if (!active) return
       setItems(it.data || [])
@@ -72,6 +79,7 @@ export function useCatalog() {
       setProfiles(pr.data || [])
       setComments(cm.data || [])
       setActivities(ac.data || [])
+      setMessages(ms.data || [])
       setLoading(false)
     }
     initialLoad()
@@ -92,6 +100,9 @@ export function useCatalog() {
       )
       .on('postgres_changes', { event: '*', schema: 'public', table: 'activities' }, (p) =>
         setActivities((cur) => applyChange(cur, p)),
+      )
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, (p) =>
+        setMessages((cur) => applyChange(cur, p, true)),
       )
       .subscribe()
 
@@ -290,6 +301,37 @@ export function useCatalog() {
     [localMode],
   )
 
+  // ---- Chat ----
+  const sendMessage = useCallback(
+    async (profileId, { canal = 'geral', texto = '', media_tipo = 'none', media_url = null, embed_provider = null }) => {
+      if (!texto.trim() && media_tipo === 'none') return
+      const row = {
+        profile_id: profileId,
+        canal,
+        texto: texto.trim(),
+        media_tipo,
+        media_url,
+        embed_provider,
+      }
+      if (localMode) {
+        const local = { ...row, id: crypto.randomUUID(), created_at: new Date().toISOString() }
+        setMessages((cur) => [...cur, local])
+        return
+      }
+      const { data } = await supabase.from('messages').insert(row).select().single()
+      if (data) setMessages((cur) => (cur.some((m) => m.id === data.id) ? cur : [...cur, data]))
+    },
+    [localMode],
+  )
+
+  const removeMessage = useCallback(
+    async (id) => {
+      setMessages((cur) => cur.filter((m) => m.id !== id))
+      if (!localMode) await supabase.from('messages').delete().eq('id', id)
+    },
+    [localMode],
+  )
+
   // Mantém a lista de perfis atualizada no modo local quando o próprio perfil muda.
   const upsertLocalProfile = useCallback(
     (profile) => {
@@ -308,6 +350,7 @@ export function useCatalog() {
     profiles,
     comments,
     activities,
+    messages,
     loading,
     localMode,
     addItem,
@@ -316,6 +359,8 @@ export function useCatalog() {
     clearStatus,
     addComment,
     removeComment,
+    sendMessage,
+    removeMessage,
     upsertLocalProfile,
   }
 }

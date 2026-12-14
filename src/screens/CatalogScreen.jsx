@@ -10,13 +10,14 @@ import ProfilePage from './ProfilePage'
 import DetailsModal from '../components/DetailsModal'
 import GaleraGrid from '../components/GaleraGrid'
 import Feed from '../components/Feed'
+import ChatScreen from './ChatScreen'
 import ExploreScreen from './ExploreScreen'
 import Avatar from '../components/Avatar'
 
 // Tela principal: views (Lista / Explorar / Galera / Feed), abas de categoria,
 // filtros, grade, detalhes, perfis (meu e dos outros) e social.
 export default function CatalogScreen({ profile, catalog, onUpdateProfile, onSignOut }) {
-  const { items, statuses, profiles, comments, activities, loading, localMode } = catalog
+  const { items, statuses, profiles, comments, activities, messages, loading, localMode } = catalog
   const [view, setView] = useState('lista') // lista | explorar | galera | feed
   const [category, setCategory] = useState('jogos')
   const [filter, setFilter] = useState('todos')
@@ -137,6 +138,7 @@ export default function CatalogScreen({ profile, catalog, onUpdateProfile, onSig
     { id: 'explorar', label: '🧭 Explorar' },
     { id: 'galera', label: '👥 Galera' },
     { id: 'feed', label: '📣 Feed' },
+    { id: 'chat', label: '💬 Chat' },
   ]
 
   // Página de perfil completa toma a tela inteira.
@@ -267,6 +269,17 @@ export default function CatalogScreen({ profile, catalog, onUpdateProfile, onSig
             items={items}
             onOpenProfile={openProfile}
             onOpenItem={setDetailItem}
+          />
+        )}
+
+        {view === 'chat' && (
+          <ChatScreen
+            me={me}
+            profiles={profilesAll}
+            messages={messages}
+            onSend={(msg) => catalog.sendMessage(profile.id, msg)}
+            onRemove={(id) => catalog.removeMessage(id)}
+            onOpenProfile={openProfile}
           />
         )}
 
